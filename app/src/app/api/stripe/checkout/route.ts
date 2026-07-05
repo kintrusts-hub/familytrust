@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifySession } from "@/lib/dal";
-import { stripe, WILLS_BUNDLE_PRICE_CENTS } from "@/lib/stripe";
+import { getStripe, WILLS_BUNDLE_PRICE_CENTS } from "@/lib/stripe";
 
 // Creates a Checkout Session to unlock the final documents for a plan
 // (WILLS_REQUIREMENTS.md §13 freemium model). The webhook (../webhook/route.ts)
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  const session = await stripe.checkout.sessions.create({
+  const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     customer_email: user.email,
     line_items: [

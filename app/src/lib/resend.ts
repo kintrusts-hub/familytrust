@@ -1,7 +1,21 @@
 import "server-only";
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Same lazy-construction fix as lib/stripe.ts — Resend's constructor also
+// throws immediately if no API key is present, which would otherwise break
+// the Next.js build itself.
+let _resend: Resend | null = null;
+
+function getResend(): Resend {
+  if (!_resend) {
+    if (!process.env.RESEND_API_KEY) {
+      throw new Error("RESEND_API_KEY is not set — see .env.example");
+    }
+    _resend = new Resend(process.env.RESEND_API_KEY);
+  }
+  return _resend;
+}
+
 const FROM_ADDRESS = process.env.RESEND_FROM_ADDRESS ?? "onboarding@resend.dev";
 
 // WILLS_REQUIREMENTS.md §9: simple annual "review your documents" email.
@@ -9,7 +23,7 @@ const FROM_ADDRESS = process.env.RESEND_FROM_ADDRESS ?? "onboarding@resend.dev";
 // scheduled function) calling this on a per-plan cadence, which is a
 // follow-on to this vertical slice, not built here.
 export async function sendReviewReminderEmail(to: string) {
-  return resend.emails.send({
+  return getResend().emails.send({
     from: FROM_ADDRESS,
     to,
     subject: "Time to review your estate plan",
@@ -18,7 +32,7 @@ export async function sendReviewReminderEmail(to: string) {
 }
 
 export async function sendOrderReceiptEmail(to: string, amountCents: number) {
-  return resend.emails.send({
+  return getResend().emails.send({
     from: FROM_ADDRESS,
     to,
     subject: "Your documents are ready",
