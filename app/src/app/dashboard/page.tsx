@@ -1,5 +1,6 @@
 import { verifySession } from "@/lib/dal";
 import { startPlan } from "./actions";
+import { inviteHouseholdMember } from "@/lib/invite-actions";
 
 export default async function DashboardPage() {
   const { user, supabase } = await verifySession();
@@ -9,6 +10,19 @@ export default async function DashboardPage() {
     .select("id, plan_type, state_of_execution, status, documents(id, document_type, status)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
+
+  const { data: membership } = await supabase
+    .from("household_members")
+    .select("household_id, role")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const { count: householdSize } = membership
+    ? await supabase
+        .from("household_members")
+        .select("user_id", { count: "exact", head: true })
+        .eq("household_id", membership.household_id)
+    : { count: null };
 
   return (
     <main className="mx-auto max-w-2xl p-8">
@@ -58,6 +72,27 @@ export default async function DashboardPage() {
           </a>
         </div>
       ))}
+
+      <div className="mt-8 rounded border p-4">
+        <h2 className="mb-1 font-medium">Household</h2>
+        <p className="mb-3 text-sm text-gray-500">
+          {membership
+            ? `You're the ${membership.role} of a household with ${householdSize ?? 1} member(s).`
+            : "You're not linked to a household yet — inviting someone below creates one."}
+        </p>
+        <form action={inviteHouseholdMember} className="flex gap-2">
+          <input
+            type="email"
+            name="email"
+            required
+            placeholder="spouse@example.com"
+            className="flex-1 rounded border px-3 py-2 text-sm"
+          />
+          <button type="submit" className="rounded bg-black px-3 py-2 text-sm text-white">
+            Invite
+          </button>
+        </form>
+      </div>
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/dal";
+import { inviteStaffMember } from "@/lib/invite-actions";
 
 // Minimal admin view — proves the role gate + RLS "admins can view all
 // plans" policy (supabase/migrations/0005_roles.sql) actually work
@@ -52,6 +53,26 @@ export default async function AdminPage() {
       {!plans?.length && !error && (
         <p className="mt-4 text-sm text-gray-500">No plans yet.</p>
       )}
+
+      <div className="mt-8 rounded border p-4">
+        <h2 className="mb-1 font-medium">Invite staff</h2>
+        <p className="mb-3 text-sm text-gray-500">
+          Sends an invite email; their account gets <code>role = &apos;admin&apos;</code>{" "}
+          automatically on signup.
+        </p>
+        <form action={inviteStaffMember} className="flex gap-2">
+          <input
+            type="email"
+            name="email"
+            required
+            placeholder="staff@example.com"
+            className="flex-1 rounded border px-3 py-2 text-sm"
+          />
+          <button type="submit" className="rounded bg-black px-3 py-2 text-sm text-white">
+            Invite
+          </button>
+        </form>
+      </div>
     </main>
   );
 }

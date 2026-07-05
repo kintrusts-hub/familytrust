@@ -34,3 +34,15 @@ Vercel's "deploy automatically on push" behavior comes from its native GitHub Ap
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe dashboard (test mode keys to start; `stripe listen` gives a webhook secret for local dev) |
 
 Remember to also add these to Vercel's Project Settings → Environment Variables — `.env.local` only affects your local machine.
+
+## Invite emails — manual template change required
+Household-member and staff invites (`src/lib/invite-actions.ts`) use Supabase's `inviteUserByEmail`, which does **not** support the PKCE flow `/auth/callback` expects (the inviting and accepting browsers are different people, so PKCE's security model doesn't apply). Invite links need to land on `/auth/confirm` instead, using `token_hash` + `type` rather than a `code`.
+
+**Required**: Supabase dashboard → Authentication → Email Templates → **Invite user** → change the link from the default `{{ .ConfirmationURL }}` to:
+
+```
+{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite
+```
+
+Until this is changed, clicking an invite email will fail (it'll hit the default Supabase-hosted confirmation flow instead of our app). This has **not been tested end-to-end yet** — worth sending yourself a test invite after making the template change to confirm it actually lands signed-in on the right page.
+
