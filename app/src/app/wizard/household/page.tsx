@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { verifySession } from "@/lib/dal";
 import { saveHousehold, generateDraft } from "./actions";
 import { HelperText } from "@/components/helper-text";
@@ -11,7 +12,15 @@ export default async function WizardHouseholdPage({
   const { supabase } = await verifySession();
 
   if (!planId) {
-    return <p className="p-8">Missing plan. Go back to the dashboard.</p>;
+    return (
+      <p className="p-8">
+        Missing plan.{" "}
+        <Link href="/dashboard" className="underline">
+          Go back to the dashboard
+        </Link>
+        .
+      </p>
+    );
   }
 
   const { data: testatorResponse } = await supabase
@@ -50,7 +59,10 @@ export default async function WizardHouseholdPage({
   return (
     <main className="mx-auto max-w-xl space-y-8 p-8">
       <div>
-        <h1 className="mb-1 text-xl font-semibold">Household — Step 1</h1>
+        <Link href="/dashboard" className="text-sm text-gray-500 underline">
+          ← Back to dashboard
+        </Link>
+        <h1 className="mb-1 mt-2 text-xl font-semibold">Household — Step 1</h1>
         <p className="text-sm text-gray-500">
           This is a vertical-slice demo step. Executor, guardian, and beneficiary steps aren&apos;t
           built yet — the draft below uses placeholder text for those.

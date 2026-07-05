@@ -10,7 +10,7 @@ export default function ResetPasswordPage() {
   );
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-8">
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-8">
       <h1 className="mb-2 text-xl font-semibold">Reset your password</h1>
       <p className="mb-6 text-sm text-gray-500">
         We&apos;ll email you a link to set a new password.

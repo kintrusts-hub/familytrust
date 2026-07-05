@@ -11,7 +11,7 @@ export default function SignInPage() {
   );
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-8">
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-8">
       <h1 className="mb-2 text-xl font-semibold">Welcome back</h1>
 
       <form action={action} className="space-y-3">

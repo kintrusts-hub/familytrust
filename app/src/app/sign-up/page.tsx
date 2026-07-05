@@ -11,7 +11,7 @@ export default function SignUpPage() {
   );
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-8">
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-8">
       <h1 className="mb-2 text-xl font-semibold">Create your account</h1>
       <p className="mb-6 text-sm text-gray-500">
         You&apos;ll be set up as the primary account for your household — you can invite your
