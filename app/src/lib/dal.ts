@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Data Access Layer — centralizes the real (DB-backed) auth check, per
 // node_modules/next/dist/docs/01-app/02-guides/authentication.md. proxy.ts
@@ -38,4 +39,19 @@ export async function requireAdmin() {
   }
 
   return { user, supabase };
+}
+
+// Shared by sign-in, sign-up, and set-password — after establishing a
+// session, admins land on /admin, everyone else lands on /dashboard.
+// Throws Next.js's internal redirect signal; never actually returns.
+export async function redirectToRoleHome(supabase: SupabaseClient, userId: string): Promise<never> {
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).single();
+  redirect(profile?.role === "admin" ? "/admin" : "/dashboard");
+}
+
+export async function signOut() {
+  "use server";
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/sign-in");
 }

@@ -39,8 +39,11 @@ export async function inviteHouseholdMember(formData: FormData) {
     if (memberError) throw new Error(memberError.message);
   }
 
+  // No redirectTo here — the destination (/set-password) is hardcoded into
+  // the "Invite user" email template itself (see SETUP.md), so every
+  // invited user ends up setting a password and becomes a normal
+  // password-based account, same as self-serve signups.
   const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/confirm?next=/dashboard`,
     data: {
       invited_household_id: householdId,
       invited_household_role: "member",
@@ -50,8 +53,8 @@ export async function inviteHouseholdMember(formData: FormData) {
 }
 
 // Admin invites a staff member — metadata sets profiles.role = 'admin' at
-// signup via the same 0006 trigger, rather than needing a manual SQL update
-// like the founder's own account required.
+// signup via the same trigger, rather than needing a manual SQL update like
+// the founder's own account required.
 export async function inviteStaffMember(formData: FormData) {
   await requireAdmin();
   const email = String(formData.get("email") || "").trim();
@@ -59,7 +62,6 @@ export async function inviteStaffMember(formData: FormData) {
 
   const admin = createServiceRoleClient();
   const { error } = await admin.auth.admin.inviteUserByEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/confirm?next=/admin`,
     data: { invited_role: "admin" },
   });
   if (error) throw new Error(error.message);

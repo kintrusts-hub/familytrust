@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/dal";
+import { requireAdmin, signOut } from "@/lib/dal";
 import { inviteStaffMember } from "@/lib/invite-actions";
 
 // Minimal admin view — proves the role gate + RLS "admins can view all
@@ -16,7 +16,14 @@ export default async function AdminPage() {
 
   return (
     <main className="mx-auto max-w-4xl p-8">
-      <h1 className="mb-1 text-xl font-semibold">Admin — All Plans</h1>
+      <div className="mb-1 flex items-center justify-between">
+        <h1 className="text-xl font-semibold">Admin — All Plans</h1>
+        <form action={signOut}>
+          <button type="submit" className="text-sm text-gray-500 underline">
+            Sign out
+          </button>
+        </form>
+      </div>
       <p className="mb-6 text-sm text-gray-500">
         Visible because your account has <code>profiles.role = &apos;admin&apos;</code> — see the
         &quot;admins can view all plans&quot; policy in

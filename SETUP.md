@@ -35,14 +35,20 @@ Vercel's "deploy automatically on push" behavior comes from its native GitHub Ap
 
 Remember to also add these to Vercel's Project Settings → Environment Variables — `.env.local` only affects your local machine.
 
-## Invite emails — manual template change required
-Household-member and staff invites (`src/lib/invite-actions.ts`) use Supabase's `inviteUserByEmail`, which does **not** support the PKCE flow `/auth/callback` expects (the inviting and accepting browsers are different people, so PKCE's security model doesn't apply). Invite links need to land on `/auth/confirm` instead, using `token_hash` + `type` rather than a `code`.
+## Auth model: password-based, with email-link invites/recovery
+Self-serve `/sign-up` and `/sign-in` use email + password (`src/lib/auth-actions.ts`) — there is no magic-link self-serve sign-in anymore (that was the original build; it was deliberately replaced). A brand-new self-serve signup automatically gets its own household with `household_members.role = 'primary'` (see `supabase/migrations/0007_auto_household_on_signup.sql`).
 
-**Required**: Supabase dashboard → Authentication → Email Templates → **Invite user** → change the link from the default `{{ .ConfirmationURL }}` to:
+Three flows still send email links, and **all three require a Supabase email-template change** before they'll work, because none of them can use the PKCE flow (there's no `/auth/callback` route anymore — it was removed since nothing generates that link format now). Instead, all three land on `/auth/confirm`, which verifies a `token_hash` + `type` pair:
 
-```
-{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite
-```
+| Supabase template (Authentication → Email Templates) | Change the link to | Used by |
+|---|---|---|
+| **Invite user** | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/set-password` | `inviteHouseholdMember` / `inviteStaffMember` (`src/lib/invite-actions.ts`) — invited household members and staff both set a password after accepting, becoming normal password-based accounts. Which page they land on after that (`/dashboard` vs `/admin`) is decided by `profiles.role`, not by the link itself. |
+| **Reset Password** | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/set-password` | `requestPasswordReset` (`src/app/reset-password/actions.ts`) |
+| **Confirm signup** | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/dashboard` | `signUpWithPassword` — only matters if "Confirm email" (below) is enabled |
 
-Until this is changed, clicking an invite email will fail (it'll hit the default Supabase-hosted confirmation flow instead of our app). This has **not been tested end-to-end yet** — worth sending yourself a test invite after making the template change to confirm it actually lands signed-in on the right page.
+**Also check**: Authentication → Sign In / Providers → Email → "Confirm email" toggle. If enabled, a new signup must click the Confirm-signup link before they can sign in (handled — `signUpWithPassword` shows a "check your email" message when no session comes back). If disabled, new signups are logged in immediately and that template is never used.
+
+**None of this has been tested end-to-end yet** — the template changes above are required, not optional, before invites, password reset, or (if enabled) signup confirmation will work. Test each by: inviting a second email address, using "Forgot password" on an existing account, and a fresh signup, respectively.
+
+**Your own account** (created before this change, via the old magic-link flow) **has no password set**. Use the "Forgot password?" link on `/sign-in` to set one — that's the same recovery flow anyone else would use, it works regardless of whether a password existed before.
 

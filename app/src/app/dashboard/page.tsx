@@ -1,4 +1,4 @@
-import { verifySession } from "@/lib/dal";
+import { verifySession, signOut } from "@/lib/dal";
 import { startPlan } from "./actions";
 import { inviteHouseholdMember } from "@/lib/invite-actions";
 
@@ -26,8 +26,17 @@ export default async function DashboardPage() {
 
   return (
     <main className="mx-auto max-w-2xl p-8">
-      <h1 className="mb-1 text-xl font-semibold">Your plans</h1>
-      <p className="mb-6 text-sm text-gray-500">{user.email}</p>
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-semibold">Your plans</h1>
+          <p className="text-sm text-gray-500">{user.email}</p>
+        </div>
+        <form action={signOut}>
+          <button type="submit" className="text-sm text-gray-500 underline">
+            Sign out
+          </button>
+        </form>
+      </div>
 
       {!plans?.length && (
         <form action={startPlan} className="space-y-3 rounded border p-4">
