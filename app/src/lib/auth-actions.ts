@@ -2,12 +2,16 @@
 
 import { createClient } from "@/lib/supabase/server";
 
-export type SignInState = { error?: string; sent?: boolean } | undefined;
+export type MagicLinkState = { error?: string; sent?: boolean } | undefined;
 
-export async function signInWithEmail(
-  _state: SignInState,
+// Shared by /sign-in and /sign-up — both are the same underlying mechanism
+// (Supabase creates the account automatically on first verification if it
+// doesn't exist yet), just presented with different copy for the two
+// mental models a user shows up with ("I'm new" vs "I have an account").
+export async function sendMagicLink(
+  _state: MagicLinkState,
   formData: FormData
-): Promise<SignInState> {
+): Promise<MagicLinkState> {
   const email = String(formData.get("email") || "").trim();
   if (!email) return { error: "Enter your email address." };
 

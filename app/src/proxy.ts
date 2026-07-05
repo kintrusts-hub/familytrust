@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const protectedPrefixes = ["/dashboard", "/wizard"];
+  const protectedPrefixes = ["/dashboard", "/wizard", "/admin"];
   const isProtected = protectedPrefixes.some((p) => request.nextUrl.pathname.startsWith(p));
 
   if (isProtected && !user) {

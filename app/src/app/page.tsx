@@ -12,8 +12,11 @@ export default function Home() {
       <p className="text-xs text-gray-400">
         This is a self-help tool, not a substitute for a lawyer.
       </p>
-      <Link href="/sign-in" className="rounded bg-black px-5 py-2.5 text-white">
+      <Link href="/sign-up" className="rounded bg-black px-5 py-2.5 text-white">
         Get started
+      </Link>
+      <Link href="/sign-in" className="text-sm text-gray-500 underline">
+        Already have an account? Sign in
       </Link>
     </main>
   );

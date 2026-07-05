@@ -20,3 +20,22 @@ export async function verifySession() {
 
   return { user, supabase };
 }
+
+// Admin/staff gate — checks the profiles.role column (set manually via SQL
+// today; there's no self-serve way to become an admin, deliberately).
+// Redirects non-admins to /dashboard rather than exposing that /admin exists.
+export async function requireAdmin() {
+  const { user, supabase } = await verifySession();
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+
+  if (profile?.role !== "admin") {
+    redirect("/dashboard");
+  }
+
+  return { user, supabase };
+}

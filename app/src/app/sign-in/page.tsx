@@ -1,17 +1,18 @@
 "use client";
 
 import { useActionState } from "react";
-import { signInWithEmail, type SignInState } from "./actions";
+import Link from "next/link";
+import { sendMagicLink, type MagicLinkState } from "@/lib/auth-actions";
 
 export default function SignInPage() {
-  const [state, action, pending] = useActionState<SignInState, FormData>(
-    signInWithEmail,
+  const [state, action, pending] = useActionState<MagicLinkState, FormData>(
+    sendMagicLink,
     undefined
   );
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-8">
-      <h1 className="mb-2 text-xl font-semibold">Sign in</h1>
+      <h1 className="mb-2 text-xl font-semibold">Welcome back</h1>
       <p className="mb-6 text-sm text-gray-500">
         No password — we&apos;ll email you a link to sign in.
       </p>
@@ -39,6 +40,13 @@ export default function SignInPage() {
           </button>
         </form>
       )}
+
+      <p className="mt-6 text-center text-sm text-gray-500">
+        New here?{" "}
+        <Link href="/sign-up" className="underline">
+          Create an account
+        </Link>
+      </p>
     </main>
   );
 }
