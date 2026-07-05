@@ -1,0 +1,13 @@
+{
+  "name": "familytrust-vertical-slice",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Vertical-slice prototype validating the document-generation pipeline from ../TECHNICAL_SPEC.md (tagged PDF, page numbering, watermark, per-page initials, footer document ID) for one jurisdiction (IL) and one document type (Last Will). Not production content.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "generate": "node src/generate.js"
+  }
+}

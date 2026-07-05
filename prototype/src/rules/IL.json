@@ -1,0 +1,12 @@
+{
+  "jurisdiction": "IL",
+  "document_type": "last_will",
+  "witness_count": 2,
+  "notarization_required": false,
+  "self_proving_affidavit_available": true,
+  "statutory_form_required": false,
+  "holographic_wills_allowed": false,
+  "minimum_age": 18,
+  "rule_source_citation": "SAMPLE ONLY — not verified by counsel. Placeholder for pipeline testing per TECHNICAL_SPEC.md §1 (document_type_rules). Do not use for production legal content until the §3 legal-content sourcing/counsel sign-off process runs.",
+  "status": "draft"
+}

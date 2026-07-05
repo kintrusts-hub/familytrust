@@ -1,0 +1,20 @@
+{
+  "state": "IL",
+  "testator": {
+    "fullName": "Jordan A. Sample",
+    "address": "123 Placeholder Ave, Springfield, IL 62701"
+  },
+  "executors": [
+    { "role": "executor_primary", "name": "Taylor B. Sample" },
+    { "role": "executor_alternate", "name": "Morgan C. Sample" }
+  ],
+  "guardians": [
+    { "role": "guardian_primary", "name": "Casey D. Sample" }
+  ],
+  "beneficiaries": [
+    { "name": "Riley E. Sample", "shareType": "residuary", "shareValue": "100%" }
+  ],
+  "bequests": [
+    { "assetDescription": "SAMPLE — family heirloom watch", "beneficiary": "Riley E. Sample" }
+  ]
+}

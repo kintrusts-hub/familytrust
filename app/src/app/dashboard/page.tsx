@@ -1,0 +1,63 @@
+import { verifySession } from "@/lib/dal";
+import { startPlan } from "./actions";
+
+export default async function DashboardPage() {
+  const { user, supabase } = await verifySession();
+
+  const { data: plans } = await supabase
+    .from("plans")
+    .select("id, plan_type, state_of_execution, status, documents(id, document_type, status)")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
+  return (
+    <main className="mx-auto max-w-2xl p-8">
+      <h1 className="mb-1 text-xl font-semibold">Your plans</h1>
+      <p className="mb-6 text-sm text-gray-500">{user.email}</p>
+
+      {!plans?.length && (
+        <form action={startPlan} className="space-y-3 rounded border p-4">
+          <p className="text-sm">You don&apos;t have a plan yet. Start your Wills bundle:</p>
+          <label className="block text-sm">
+            State of execution (2-letter code)
+            <input
+              name="state"
+              defaultValue="IL"
+              maxLength={2}
+              className="mt-1 w-24 rounded border px-2 py-1 uppercase"
+            />
+          </label>
+          <button type="submit" className="rounded bg-black px-3 py-2 text-white">
+            Start my Wills bundle
+          </button>
+        </form>
+      )}
+
+      {plans?.map((plan) => (
+        <div key={plan.id} className="mb-4 rounded border p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-medium">
+              {plan.plan_type === "wills_bundle" ? "Wills bundle" : "Trusts bundle"} —{" "}
+              {plan.state_of_execution}
+            </h2>
+            <span className="text-xs uppercase text-gray-500">{plan.status}</span>
+          </div>
+          <ul className="space-y-1 text-sm">
+            {plan.documents?.map((doc) => (
+              <li key={doc.id} className="flex items-center justify-between">
+                <span>{doc.document_type.replaceAll("_", " ")}</span>
+                <span className="text-xs uppercase text-gray-500">{doc.status}</span>
+              </li>
+            ))}
+          </ul>
+          <a
+            href={`/wizard/household?plan=${plan.id}`}
+            className="mt-3 inline-block text-sm underline"
+          >
+            Continue questionnaire →
+          </a>
+        </div>
+      ))}
+    </main>
+  );
+}
