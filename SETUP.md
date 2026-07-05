@@ -18,22 +18,24 @@ Vercel's "deploy automatically on push" behavior comes from its native GitHub Ap
 ## Supabase — project + migrations done, GitHub integration still manual
 - Project: `familytrust` (ref `dgkqlqlrgsdpgqhsiiys`, region `us-east-1`, `https://dgkqlqlrgsdpgqhsiiys.supabase.co`), created via the Supabase MCP server at $10/month per your org's plan.
 - Both migrations in `supabase/migrations/` are applied and live (verified via MCP `apply_migration`, not the CLI).
-- `app/.env.local` already has the project URL and anon/publishable key filled in (gitignored, not committed). Still missing: `SUPABASE_SERVICE_ROLE_KEY` (deliberately not retrievable via MCP — bypasses RLS — grab it from Project Settings → API → service_role secret) and the DocRaptor/Anthropic/Resend/Stripe keys.
+- `app/.env.local` already has the project URL and anon/publishable key filled in (gitignored, not committed), plus the service role key and Resend SMTP wiring (see below). Still missing: `ANTHROPIC_API_KEY`, `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`, and `RENDER_SERVICE_URL`/`RENDER_SERVICE_API_KEY` (see the Render Service section below).
 - For **automatic migration deploys on push** going forward (so a new file in `supabase/migrations/` auto-applies when merged to `main`, mirroring what Vercel does): Project Settings → Integrations → GitHub, connect `GTG777/familytrust`, point it at `supabase/migrations/` and the `main` branch. This requires your GitHub OAuth grant, so it's a manual step — not done yet.
 - Alternative to the dashboard integration: install the Supabase CLI locally (`npm i -g supabase`), `supabase login`, `supabase link --project-ref dgkqlqlrgsdpgqhsiiys`, then `supabase db push` whenever you add a new migration file. Useful for local dev (`supabase start`) regardless of which auto-deploy method you pick.
 
 ## Environment variables (`app/.env.example` → real values)
 | Variable | Status |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ already in `app/.env.local` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Get from Supabase dashboard → familytrust → Project Settings → API |
-| `NEXT_PUBLIC_SITE_URL` | ✅ set to `http://localhost:3000` for local dev; update to your Vercel URL for production env vars |
-| `DOCRAPTOR_API_KEY` | Free test key from https://docraptor.com/ |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | ✅ in `app/.env.local` |
+| `NEXT_PUBLIC_SITE_URL` | ✅ set to `https://kintrusts.com` |
+| `RENDER_SERVICE_URL`, `RENDER_SERVICE_API_KEY` | ✅ set to `http://localhost:8080` for local dev (run `docker run -d -p 8080:8080 kintrusts-render-service` first — see `render-service/README.md`). **Production still needs this deployed somewhere** — Vercel can't run it (system dependencies). Not yet chosen: Cloud Run / Fly.io / Railway. |
 | `ANTHROPIC_API_KEY` | Anthropic Console |
-| `RESEND_API_KEY` | Resend dashboard |
+| `RESEND_API_KEY`, `RESEND_FROM_ADDRESS` | ✅ sending domain `mail.kintrusts.com` verified in Resend; `RESEND_FROM_ADDRESS` set to `noreply@mail.kintrusts.com` in `app/.env.local`. `RESEND_API_KEY` itself still needs adding (it currently only lives in Supabase's SMTP settings, not in the app's own env). |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe dashboard (test mode keys to start; `stripe listen` gives a webhook secret for local dev) |
 
 Remember to also add these to Vercel's Project Settings → Environment Variables — `.env.local` only affects your local machine.
+
+## Render Service (WeasyPrint) — needs a production host
+`render-service/` replaced DocRaptor with a self-hosted WeasyPrint container (verified working — see `render-service/README.md` for what was actually tested, including the caveats). It runs locally via Docker but **has no production deployment yet** — pick one of Cloud Run / Fly.io / Railway, deploy the Dockerfile, set `RENDER_SERVICE_API_KEY` on the deployed service, and point Vercel's `RENDER_SERVICE_URL` at it.
 
 ## Auth model: password-based, with email-link invites/recovery
 Self-serve `/sign-up` and `/sign-in` use email + password (`src/lib/auth-actions.ts`) — there is no magic-link self-serve sign-in anymore (that was the original build; it was deliberately replaced). A brand-new self-serve signup automatically gets its own household with `household_members.role = 'primary'` (see `supabase/migrations/0007_auto_household_on_signup.sql`).
@@ -48,7 +50,7 @@ Three flows still send email links, and **all three require a Supabase email-tem
 
 **Also check**: Authentication → Sign In / Providers → Email → "Confirm email" toggle. If enabled, a new signup must click the Confirm-signup link before they can sign in (handled — `signUpWithPassword` shows a "check your email" message when no session comes back). If disabled, new signups are logged in immediately and that template is never used.
 
-**None of this has been tested end-to-end yet** — the template changes above are required, not optional, before invites, password reset, or (if enabled) signup confirmation will work. Test each by: inviting a second email address, using "Forgot password" on an existing account, and a fresh signup, respectively.
+**Password reset confirmed working end-to-end** (custom domain → Resend SMTP → Supabase → branded email → token_hash confirm → password set → role-based redirect). **Invite and fresh-signup flows still untested** — try inviting a second email address and a fresh `/sign-up` to confirm those two templates work the same way.
 
 **Your own account** (created before this change, via the old magic-link flow) **has no password set**. Use the "Forgot password?" link on `/sign-in` to set one — that's the same recovery flow anyone else would use, it works regardless of whether a password existed before.
 

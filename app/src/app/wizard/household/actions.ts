@@ -4,7 +4,7 @@ import { randomBytes, createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { buildLastWillHtml } from "@/lib/templates/lastWill";
-import { renderPdf } from "@/lib/docraptor";
+import { renderPdf } from "@/lib/pdf-renderer";
 
 // Saves into intake_responses per TECHNICAL_SPEC.md §1 (normalized answers
 // table for save-and-resume). Only the "testator" question in this first
@@ -100,7 +100,7 @@ export async function generateDraft(formData: FormData) {
     isDraft: true,
   });
 
-  const pdfBuffer = await renderPdf(html, { test: true });
+  const pdfBuffer = await renderPdf(html);
   const pdfHash = createHash("sha256").update(pdfBuffer).digest("hex");
   const storageKey = `${user.id}/${document.id}/${documentCode}.pdf`;
 
