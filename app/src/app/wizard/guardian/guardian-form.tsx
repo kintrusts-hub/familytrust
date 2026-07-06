@@ -9,14 +9,18 @@ export function GuardianForm({
   planId,
   defaultPrimaryName,
   defaultPrimaryAddress,
+  defaultPrimaryRelationship,
   defaultAlternateName,
   defaultAlternateAddress,
+  defaultAlternateRelationship,
 }: {
   planId: string;
   defaultPrimaryName: string;
   defaultPrimaryAddress: string;
+  defaultPrimaryRelationship: string;
   defaultAlternateName: string;
   defaultAlternateAddress: string;
+  defaultAlternateRelationship: string;
 }) {
   const [state, formAction] = useActionState(saveGuardian, null);
 
@@ -44,6 +48,16 @@ export function GuardianForm({
           className="field-input mt-1 w-full"
         />
       </label>
+      <label className="block text-sm">
+        Relationship to you (optional)
+        <HelperText questionKey="relationship_label" />
+        <input
+          name="primary_relationship"
+          defaultValue={defaultPrimaryRelationship}
+          placeholder="e.g. sister, friend"
+          className="field-input mt-1 w-full"
+        />
+      </label>
 
       <h2 className="brand-heading mt-4 text-sm font-semibold">Alternate guardian (optional)</h2>
       <label className="block text-sm">
@@ -60,6 +74,15 @@ export function GuardianForm({
         <input
           name="alternate_address"
           defaultValue={defaultAlternateAddress}
+          className="field-input mt-1 w-full"
+        />
+      </label>
+      <label className="block text-sm">
+        Relationship to you (optional)
+        <input
+          name="alternate_relationship"
+          defaultValue={defaultAlternateRelationship}
+          placeholder="e.g. sister, friend"
           className="field-input mt-1 w-full"
         />
       </label>

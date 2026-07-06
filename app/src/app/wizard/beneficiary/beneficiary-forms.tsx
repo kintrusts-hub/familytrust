@@ -9,10 +9,12 @@ export function ResiduaryForm({
   planId,
   defaultName,
   defaultAddress,
+  defaultRelationship,
 }: {
   planId: string;
   defaultName: string;
   defaultAddress: string;
+  defaultRelationship: string;
 }) {
   const [state, formAction] = useActionState(saveResiduaryBeneficiary, null);
 
@@ -35,6 +37,16 @@ export function ResiduaryForm({
         <input
           name="beneficiary_address"
           defaultValue={defaultAddress}
+          className="field-input mt-1 w-full"
+        />
+      </label>
+      <label className="block text-sm">
+        Relationship to you (optional)
+        <HelperText questionKey="relationship_label" />
+        <input
+          name="beneficiary_relationship"
+          defaultValue={defaultRelationship}
+          placeholder="e.g. spouse, daughter, friend"
           className="field-input mt-1 w-full"
         />
       </label>
@@ -72,6 +84,15 @@ export function AddBequestForm({ planId }: { planId: string }) {
         <input name="beneficiary_address" className="field-input mt-1 w-full" />
       </label>
       <label className="block text-sm">
+        Beneficiary&apos;s relationship to you (optional)
+        <HelperText questionKey="relationship_label" />
+        <input
+          name="beneficiary_relationship"
+          placeholder="e.g. son, niece, friend"
+          className="field-input mt-1 w-full"
+        />
+      </label>
+      <label className="block text-sm">
         Share of this item, in percent (leave blank to give the whole item to this beneficiary)
         <input
           name="share_percentage"
@@ -100,7 +121,13 @@ export function AddBequestForm({ planId }: { planId: string }) {
 export function BequestList({
   bequests,
 }: {
-  bequests: { id: string; assetDescription: string; beneficiaryName: string; share: string | null }[];
+  bequests: {
+    id: string;
+    assetDescription: string;
+    beneficiaryName: string;
+    relationship: string | null;
+    share: string | null;
+  }[];
 }) {
   if (!bequests.length) {
     return <p className="text-muted text-sm">No specific bequests added yet.</p>;
@@ -112,7 +139,8 @@ export function BequestList({
         <li key={b.id} className="module-panel flex items-center justify-between p-3 text-sm">
           <span>
             {b.assetDescription} → {b.beneficiaryName}
-            {b.share && <span className="text-muted"> ({b.share})</span>}
+            {b.relationship && <span className="text-muted"> ({b.relationship})</span>}
+            {b.share && <span className="text-muted"> — {b.share}</span>}
           </span>
           <form action={removeSpecificBequest}>
             <input type="hidden" name="bequest_id" value={b.id} />

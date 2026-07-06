@@ -25,7 +25,7 @@ export async function saveExecutor(_prevState: ActionState, formData: FormData):
   if (documentError || !document) throw new Error(documentError?.message ?? "Document not found");
   const documentId: string = document.id;
 
-  async function upsertRole(role: string, fullName: string, address: string) {
+  async function upsertRole(role: string, fullName: string, address: string, relationship: string) {
     const { data: existingRole } = await supabase
       .from("document_party_roles")
       .select("id, party_id")
@@ -35,11 +35,12 @@ export async function saveExecutor(_prevState: ActionState, formData: FormData):
 
     const [firstName, ...rest] = fullName.trim().split(/\s+/);
     const lastName = rest.join(" ") || firstName;
+    const relationshipLabel = relationship || null;
 
     if (existingRole) {
       const { error } = await supabase
         .from("parties")
-        .update({ first_name: firstName, last_name: lastName, address })
+        .update({ first_name: firstName, last_name: lastName, address, relationship_label: relationshipLabel })
         .eq("id", existingRole.party_id);
       if (error) throw new Error(error.message);
       return;
@@ -47,7 +48,13 @@ export async function saveExecutor(_prevState: ActionState, formData: FormData):
 
     const { data: party, error: partyError } = await supabase
       .from("parties")
-      .insert({ owner_user_id: user.id, first_name: firstName, last_name: lastName, address })
+      .insert({
+        owner_user_id: user.id,
+        first_name: firstName,
+        last_name: lastName,
+        address,
+        relationship_label: relationshipLabel,
+      })
       .select("id")
       .single();
     if (partyError || !party) throw new Error(partyError?.message ?? "Could not create party");
@@ -60,11 +67,13 @@ export async function saveExecutor(_prevState: ActionState, formData: FormData):
 
   const primaryName = String(formData.get("primary_name") || "");
   const primaryAddress = String(formData.get("primary_address") || "");
+  const primaryRelationship = String(formData.get("primary_relationship") || "");
   const alternateName = String(formData.get("alternate_name") || "");
   const alternateAddress = String(formData.get("alternate_address") || "");
+  const alternateRelationship = String(formData.get("alternate_relationship") || "");
 
-  if (primaryName) await upsertRole(PRIMARY_ROLE, primaryName, primaryAddress);
-  if (alternateName) await upsertRole(ALTERNATE_ROLE, alternateName, alternateAddress);
+  if (primaryName) await upsertRole(PRIMARY_ROLE, primaryName, primaryAddress, primaryRelationship);
+  if (alternateName) await upsertRole(ALTERNATE_ROLE, alternateName, alternateAddress, alternateRelationship);
 
   revalidatePath("/wizard/executor");
   return { success: true };

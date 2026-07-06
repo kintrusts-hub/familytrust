@@ -28,15 +28,17 @@ async function upsertBeneficiaryParty(
   ownerUserId: string,
   existingPartyId: string | null,
   fullName: string,
-  address: string
+  address: string,
+  relationship: string
 ): Promise<string> {
   const [firstName, ...rest] = fullName.trim().split(/\s+/);
   const lastName = rest.join(" ") || firstName;
+  const relationshipLabel = relationship || null;
 
   if (existingPartyId) {
     const { error } = await supabase
       .from("parties")
-      .update({ first_name: firstName, last_name: lastName, address })
+      .update({ first_name: firstName, last_name: lastName, address, relationship_label: relationshipLabel })
       .eq("id", existingPartyId);
     if (error) throw new Error(error.message);
     return existingPartyId;
@@ -44,7 +46,13 @@ async function upsertBeneficiaryParty(
 
   const { data: party, error: partyError } = await supabase
     .from("parties")
-    .insert({ owner_user_id: ownerUserId, first_name: firstName, last_name: lastName, address })
+    .insert({
+      owner_user_id: ownerUserId,
+      first_name: firstName,
+      last_name: lastName,
+      address,
+      relationship_label: relationshipLabel,
+    })
     .select("id")
     .single();
   if (partyError || !party) throw new Error(partyError?.message ?? "Could not create party");
@@ -63,6 +71,7 @@ export async function saveResiduaryBeneficiary(
   const planId = String(formData.get("plan_id"));
   const fullName = String(formData.get("beneficiary_name") || "");
   const address = String(formData.get("beneficiary_address") || "");
+  const relationship = String(formData.get("beneficiary_relationship") || "");
   if (!fullName) return { success: false };
 
   const documentId = await getLastWillDocumentId(supabase, planId);
@@ -79,7 +88,8 @@ export async function saveResiduaryBeneficiary(
     user.id,
     existingBequest?.party_id ?? null,
     fullName,
-    address
+    address,
+    relationship
   );
 
   if (!existingBequest) {
@@ -109,6 +119,7 @@ export async function addSpecificBequest(
   const assetDescription = String(formData.get("asset_description") || "");
   const fullName = String(formData.get("beneficiary_name") || "");
   const address = String(formData.get("beneficiary_address") || "");
+  const relationship = String(formData.get("beneficiary_relationship") || "");
   const sharePercentageRaw = String(formData.get("share_percentage") || "").trim();
   if (!assetDescription || !fullName) return { success: false };
 
@@ -124,7 +135,7 @@ export async function addSpecificBequest(
   }
 
   const documentId = await getLastWillDocumentId(supabase, planId);
-  const partyId = await upsertBeneficiaryParty(supabase, user.id, null, fullName, address);
+  const partyId = await upsertBeneficiaryParty(supabase, user.id, null, fullName, address, relationship);
 
   const { error } = await supabase.from("bequests").insert({
     document_id: documentId,

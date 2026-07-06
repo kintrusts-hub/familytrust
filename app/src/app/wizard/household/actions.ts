@@ -69,16 +69,24 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
 
   const { data: partyRoles } = await supabase
     .from("document_party_roles")
-    .select("role, parties(first_name, last_name)")
+    .select("role, parties(first_name, last_name, relationship_label)")
     .eq("document_id", document.id)
     .in("role", ["executor_primary", "executor_alternate", "guardian_primary", "guardian_alternate"]);
   const partyRolesTyped = (partyRoles ?? []) as unknown as {
     role: string;
-    parties: { first_name: string; last_name: string } | null;
+    parties: { first_name: string; last_name: string; relationship_label: string | null } | null;
   }[];
   const fullName = (p: { first_name: string; last_name: string } | null) =>
     p ? `${p.first_name} ${p.last_name}`.trim() : "";
-  const byRole = (role: string) => fullName(partyRolesTyped.find((r) => r.role === role)?.parties ?? null);
+  // Relationship (e.g. "daughter") is optional context, not a required legal
+  // field — folded into the display name as "Name (my relationship)" so the
+  // PDF template doesn't need to know about it separately.
+  const withRelationship = (name: string, relationship: string) =>
+    relationship ? `${name} (my ${relationship})` : name;
+  const byRole = (role: string) => {
+    const p = partyRolesTyped.find((r) => r.role === role)?.parties ?? null;
+    return withRelationship(fullName(p), p?.relationship_label ?? "");
+  };
   const primaryExecutorName = byRole("executor_primary");
   const alternateExecutorName = byRole("executor_alternate");
   const primaryGuardianName = byRole("guardian_primary");
@@ -86,22 +94,21 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
 
   const { data: bequestRows } = await supabase
     .from("bequests")
-    .select("share_type, asset_description, share_value, parties(first_name, last_name)")
+    .select("share_type, asset_description, share_value, parties(first_name, last_name, relationship_label)")
     .eq("document_id", document.id);
   const bequestRowsTyped = (bequestRows ?? []) as unknown as {
     share_type: string;
     asset_description: string;
     share_value: string | null;
-    parties: { first_name: string; last_name: string } | null;
+    parties: { first_name: string; last_name: string; relationship_label: string | null } | null;
   }[];
-  const beneficiarySummary = fullName(
-    bequestRowsTyped.find((b) => b.share_type === "residuary")?.parties ?? null
-  );
+  const residuaryParty = bequestRowsTyped.find((b) => b.share_type === "residuary")?.parties ?? null;
+  const beneficiarySummary = withRelationship(fullName(residuaryParty), residuaryParty?.relationship_label ?? "");
   const bequests = bequestRowsTyped
     .filter((b) => b.share_type !== "residuary")
     .map((b) => ({
       assetDescription: b.asset_description,
-      beneficiary: fullName(b.parties),
+      beneficiary: withRelationship(fullName(b.parties), b.parties?.relationship_label ?? ""),
       share: b.share_value || "Entire item",
     }));
 

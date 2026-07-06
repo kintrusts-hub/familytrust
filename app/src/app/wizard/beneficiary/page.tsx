@@ -7,7 +7,12 @@ type BequestRow = {
   share_type: string;
   asset_description: string;
   share_value: string | null;
-  parties: { first_name: string; last_name: string; address: string | null } | null;
+  parties: {
+    first_name: string;
+    last_name: string;
+    address: string | null;
+    relationship_label: string | null;
+  } | null;
 };
 
 export default async function WizardBeneficiaryPage({
@@ -40,7 +45,9 @@ export default async function WizardBeneficiaryPage({
   const { data: bequests } = document
     ? await supabase
         .from("bequests")
-        .select("id, share_type, asset_description, share_value, parties(first_name, last_name, address)")
+        .select(
+          "id, share_type, asset_description, share_value, parties(first_name, last_name, address, relationship_label)"
+        )
         .eq("document_id", document.id)
     : { data: null };
 
@@ -55,6 +62,7 @@ export default async function WizardBeneficiaryPage({
       id: b.id,
       assetDescription: b.asset_description,
       beneficiaryName: fullName(b.parties),
+      relationship: b.parties?.relationship_label ?? null,
       share: b.share_value,
     }));
 
@@ -75,6 +83,7 @@ export default async function WizardBeneficiaryPage({
         planId={planId}
         defaultName={fullName(residuary?.parties)}
         defaultAddress={residuary?.parties?.address ?? ""}
+        defaultRelationship={residuary?.parties?.relationship_label ?? ""}
       />
 
       <div className="space-y-3">

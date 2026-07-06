@@ -4,7 +4,12 @@ import { GuardianForm } from "./guardian-form";
 
 type PartyRow = {
   role: string;
-  parties: { first_name: string; last_name: string; address: string | null } | null;
+  parties: {
+    first_name: string;
+    last_name: string;
+    address: string | null;
+    relationship_label: string | null;
+  } | null;
 };
 
 export default async function WizardGuardianPage({
@@ -37,7 +42,7 @@ export default async function WizardGuardianPage({
   const { data: roles } = document
     ? await supabase
         .from("document_party_roles")
-        .select("role, parties(first_name, last_name, address)")
+        .select("role, parties(first_name, last_name, address, relationship_label)")
         .eq("document_id", document.id)
         .in("role", ["guardian_primary", "guardian_alternate"])
     : { data: null };
@@ -66,8 +71,10 @@ export default async function WizardGuardianPage({
         planId={planId}
         defaultPrimaryName={fullName(primary)}
         defaultPrimaryAddress={primary?.address ?? ""}
+        defaultPrimaryRelationship={primary?.relationship_label ?? ""}
         defaultAlternateName={fullName(alternate)}
         defaultAlternateAddress={alternate?.address ?? ""}
+        defaultAlternateRelationship={alternate?.relationship_label ?? ""}
       />
 
       <Link href={`/wizard/beneficiary?plan=${planId}`} className="block text-sm underline">

@@ -26,4 +26,6 @@ export const HELPER_TEXT: Record<string, string> = {
     "The residuary beneficiary receives whatever is left of your estate after specific bequests, debts, and expenses are paid. Most wills name one so that nothing is left undecided — property not otherwise addressed passes under state intestacy law instead, which may not match what you'd have chosen.",
   specific_bequest:
     "A specific bequest is a particular item or amount of money left to a particular person or organization — for example, 'my grandmother's ring to my niece.' Anything not covered by a specific bequest passes to your residuary beneficiary instead.",
+  relationship_label:
+    "Stating someone's relationship to you (spouse, daughter, cousin, friend) isn't required by law in most states, but it helps courts and family members confirm exactly who you meant, especially if more than one person shares a similar name. For children specifically, many states protect a child who isn't clearly addressed in a will, so naming them explicitly — even just to leave them out on purpose — can help avoid disputes later. This is general information, not personalized legal advice.",
 };
