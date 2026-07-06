@@ -91,6 +91,7 @@ export default async function WizardHouseholdPage({
             className="mt-1 w-full rounded border px-3 py-2"
           />
         </label>
+        <HelperText questionKey="testator_address" />
 
         <button type="submit" className="rounded bg-black px-3 py-2 text-white">
           Save

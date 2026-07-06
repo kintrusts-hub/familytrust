@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
 import { saveExecutor } from "./actions";
+import { HelperText } from "@/components/helper-text";
 
 type PartyRow = {
   role: string;
@@ -74,6 +75,7 @@ export default async function WizardExecutorPage({
             className="mt-1 w-full rounded border px-3 py-2"
           />
         </label>
+        <HelperText questionKey="executor_selection" />
         <label className="block text-sm">
           Address
           <input
@@ -82,6 +84,7 @@ export default async function WizardExecutorPage({
             className="mt-1 w-full rounded border px-3 py-2"
           />
         </label>
+        <HelperText questionKey="executor_address" />
 
         <h2 className="mt-4 text-sm font-semibold">Alternate executor (optional)</h2>
         <label className="block text-sm">
@@ -92,6 +95,7 @@ export default async function WizardExecutorPage({
             className="mt-1 w-full rounded border px-3 py-2"
           />
         </label>
+        <HelperText questionKey="executor_alternate" />
         <label className="block text-sm">
           Address
           <input

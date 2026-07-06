@@ -21,8 +21,14 @@ Rules you must always follow:
 const APPROVED_QUESTIONS: Record<string, string> = {
   testator_full_name:
     "In 2-3 sentences, explain generally why a will asks for the person's full legal name and current address.",
+  testator_address:
+    "In 2-3 sentences, explain generally why a will asks for the current address of the person making it.",
   executor_selection:
     "In 2-3 sentences, explain generally what an executor does and what people commonly consider when choosing one.",
+  executor_alternate:
+    "In 2-3 sentences, explain generally why a will often names an alternate (backup) executor in addition to a primary one.",
+  executor_address:
+    "In 2-3 sentences, explain generally why a will asks for an executor's address.",
 };
 
 export async function getHelperText(questionKey: string): Promise<string> {
