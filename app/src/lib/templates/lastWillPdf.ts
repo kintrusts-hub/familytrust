@@ -19,6 +19,7 @@ export type LastWillData = {
   primaryExecutorName: string;
   alternateExecutorName: string;
   primaryGuardianName: string;
+  alternateGuardianName: string;
   beneficiarySummary: string;
   bequests: { assetDescription: string; beneficiary: string }[];
 };
@@ -152,7 +153,8 @@ export async function buildLastWillPdf({
   heading("Article III — Guardian of Minor Children");
   doc.text(
     `[SAMPLE] I appoint ${data.primaryGuardianName} as guardian of any minor children of mine, ` +
-      `should a guardian be needed.`
+      `should a guardian be needed. If ${data.primaryGuardianName} is unable or unwilling to serve, ` +
+      `I appoint ${data.alternateGuardianName} as alternate guardian.`
   );
 
   heading("Article IV — Distribution of Estate");

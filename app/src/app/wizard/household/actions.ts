@@ -9,8 +9,8 @@ export type ActionState = { success: boolean } | null;
 
 // Saves into intake_responses per TECHNICAL_SPEC.md §1 (normalized answers
 // table for save-and-resume). Only the "testator" question in this first
-// slice — guardian/beneficiary steps are follow-on wizard pages, not built
-// yet; the generation API falls back to placeholder text for them.
+// slice — the beneficiary step is a follow-on wizard page, not built yet;
+// the generation API falls back to placeholder text for it.
 // Takes/returns (prevState, result) so the client can drive useActionState —
 // see submit-button.tsx — since plain server actions give no pending/success
 // feedback on their own.
@@ -39,8 +39,8 @@ export async function saveHousehold(_prevState: ActionState, formData: FormData)
 
 // Vertical-slice document generation: reuses the prototype/ pipeline (tagged
 // PDF, page numbering, watermark, footer document ID) but wired to real
-// Supabase data instead of a static sample file. Guardian/beneficiary steps
-// aren't built yet, so those fields fall back to placeholder text.
+// Supabase data instead of a static sample file. The beneficiary step isn't
+// built yet, so that field falls back to placeholder text.
 export async function generateDraft(_prevState: ActionState, formData: FormData): Promise<ActionState> {
   const { user, supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
@@ -68,23 +68,22 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
     .maybeSingle();
   const testator = (testatorResponse?.answer as { fullName?: string; address?: string }) ?? {};
 
-  const { data: executorRoles } = await supabase
+  const { data: partyRoles } = await supabase
     .from("document_party_roles")
     .select("role, parties(first_name, last_name)")
     .eq("document_id", document.id)
-    .in("role", ["executor_primary", "executor_alternate"]);
-  const executorRolesTyped = (executorRoles ?? []) as unknown as {
+    .in("role", ["executor_primary", "executor_alternate", "guardian_primary", "guardian_alternate"]);
+  const partyRolesTyped = (partyRoles ?? []) as unknown as {
     role: string;
     parties: { first_name: string; last_name: string } | null;
   }[];
   const fullName = (p: { first_name: string; last_name: string } | null) =>
     p ? `${p.first_name} ${p.last_name}`.trim() : "";
-  const primaryExecutorName = fullName(
-    executorRolesTyped.find((r) => r.role === "executor_primary")?.parties ?? null
-  );
-  const alternateExecutorName = fullName(
-    executorRolesTyped.find((r) => r.role === "executor_alternate")?.parties ?? null
-  );
+  const byRole = (role: string) => fullName(partyRolesTyped.find((r) => r.role === role)?.parties ?? null);
+  const primaryExecutorName = byRole("executor_primary");
+  const alternateExecutorName = byRole("executor_alternate");
+  const primaryGuardianName = byRole("guardian_primary");
+  const alternateGuardianName = byRole("guardian_alternate");
 
   // Fall back to the prototype's IL defaults if the counsel-approved ruleset
   // (TECHNICAL_SPEC.md §3) hasn't been seeded for this state yet.
@@ -113,7 +112,8 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
       stateOfExecution: plan.state_of_execution,
       primaryExecutorName: primaryExecutorName || "[none named yet]",
       alternateExecutorName: alternateExecutorName || "[none named yet]",
-      primaryGuardianName: "[none named yet]",
+      primaryGuardianName: primaryGuardianName || "[none named yet]",
+      alternateGuardianName: alternateGuardianName || "[none named yet]",
       beneficiarySummary: "[none named yet]",
       bequests: [],
     },
@@ -140,7 +140,13 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
     status: "draft",
     pdf_storage_key: storageKey,
     pdf_hash: pdfHash,
-    answer_snapshot: { testator, primaryExecutorName, alternateExecutorName },
+    answer_snapshot: {
+      testator,
+      primaryExecutorName,
+      alternateExecutorName,
+      primaryGuardianName,
+      alternateGuardianName,
+    },
     document_code: documentCode,
   });
   if (versionError) throw new Error(versionError.message);

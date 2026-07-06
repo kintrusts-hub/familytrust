@@ -16,4 +16,10 @@ export const HELPER_TEXT: Record<string, string> = {
     "A will names an alternate executor in case the primary executor is unable or unwilling to serve when the time comes — for example, if they've passed away, become incapacitated, or simply decline the role. Having a backup named ensures the estate can still be administered smoothly without needing court intervention to appoint someone new. It's a simple way to keep your wishes on track even if circumstances change.",
   executor_address:
     "An executor address is requested because courts, financial institutions, and other parties need a reliable way to contact the person responsible for administering the estate. It also helps establish the executor's identity and residency, which can matter for legal purposes in some jurisdictions. Keeping this information current ensures the probate process can move forward smoothly without delays in locating the executor.",
+  guardian_selection:
+    "A guardian is the person who would raise any minor children if neither parent is able to. Naming one in your will lets a court know who you trust with that responsibility, rather than leaving the decision entirely up to a judge. People commonly consider someone who shares their values, is willing to take on the role, and is able to provide a stable home.",
+  guardian_alternate:
+    "A will can name an alternate guardian in case the primary choice is unable or unwilling to serve when the time comes. Having a backup named helps ensure minor children are cared for by someone you've chosen rather than leaving that decision to a court without guidance.",
+  guardian_address:
+    "A guardian's address helps identify them clearly and gives the court a way to locate and contact them if the guardian designation is ever needed. Keeping this current helps the provision remain useful over time.",
 };
