@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
+import type { SpecialProvisionsAnswer } from "../special-provisions/actions";
 
 type PartyRow = {
   role: string;
@@ -123,13 +124,24 @@ export default async function WizardReviewPage({
               : "Not yet provided";
   const children = family.children ?? [];
 
+  const { data: specialProvisionsResponse } = await supabase
+    .from("intake_responses")
+    .select("answer")
+    .eq("plan_id", planId)
+    .eq("question_key", "special_provisions")
+    .maybeSingle();
+  const specialProvisions = (specialProvisionsResponse?.answer as SpecialProvisionsAnswer) ?? {};
+
   return (
     <main className="space-y-8 p-8">
       <div>
-        <Link href={`/wizard/beneficiary?plan=${planId}`} className="text-muted text-sm underline">
-          ← Back to beneficiaries
+        <Link
+          href={`/wizard/special-provisions?plan=${planId}`}
+          className="text-muted text-sm underline"
+        >
+          ← Back to special provisions
         </Link>
-        <h1 className="brand-heading mb-1 mt-2 text-xl font-semibold">Review — Step 5</h1>
+        <h1 className="brand-heading mb-1 mt-2 text-xl font-semibold">Review — Step 6</h1>
         <p className="text-muted text-sm">
           Check everything below before generating your draft. You can go back to any earlier
           step to make changes.
@@ -179,6 +191,29 @@ export default async function WizardReviewPage({
           ) : (
             <p>No specific bequests</p>
           )}
+        </section>
+
+        <section>
+          <h2 className="brand-heading mb-1 font-medium">Special provisions</h2>
+          <p>
+            Pet caretaker:{" "}
+            {specialProvisions.petCaretakerName
+              ? specialProvisions.petCaretakerName
+              : "None named"}
+          </p>
+          <p>
+            Disinheritance:{" "}
+            {specialProvisions.disinheritedNames
+              ? `Excludes ${specialProvisions.disinheritedNames}`
+              : "None specified"}
+          </p>
+          <p>
+            No-contest clause: {specialProvisions.includeNoContestClause ? "Included" : "Not included"}
+          </p>
+          <p>
+            Digital assets clause:{" "}
+            {specialProvisions.includeDigitalAssetsClause ? "Included" : "Not included"}
+          </p>
         </section>
       </div>
 

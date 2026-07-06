@@ -4,6 +4,7 @@ import { randomBytes, createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { buildLastWillPdf } from "@/lib/templates/lastWillPdf";
+import type { SpecialProvisionsAnswer } from "../special-provisions/actions";
 
 export type ActionState = { success: boolean } | null;
 
@@ -214,6 +215,36 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
       share: b.share_value || "Entire item",
     }));
 
+  const { data: specialProvisionsResponse } = await supabase
+    .from("intake_responses")
+    .select("answer")
+    .eq("plan_id", planId)
+    .eq("question_key", "special_provisions")
+    .maybeSingle();
+  const specialProvisions = (specialProvisionsResponse?.answer as SpecialProvisionsAnswer) ?? {};
+
+  // Special provisions are all opt-in, so each becomes its own Article only
+  // when the user actually provided something — unlike Articles I-IV, which
+  // are always present (with a placeholder) since every will needs them.
+  const petCareStatement = specialProvisions.petCaretakerName
+    ? `I appoint ${specialProvisions.petCaretakerName} to care for any pets I own at the time of ` +
+      `my death.${specialProvisions.petCareInstructions ? ` ${specialProvisions.petCareInstructions}` : ""}`
+    : null;
+  const disinheritanceStatement = specialProvisions.disinheritedNames
+    ? `I have intentionally made no provision in this Will for the following individual(s): ` +
+      `${specialProvisions.disinheritedNames}.`
+    : null;
+  const noContestStatement = specialProvisions.includeNoContestClause
+    ? "If any beneficiary under this Will contests its validity or any of its provisions in a " +
+      "legal proceeding without probable cause, any share or interest given to that beneficiary " +
+      "under this Will is revoked."
+    : null;
+  const digitalAssetsStatement = specialProvisions.includeDigitalAssetsClause
+    ? "I authorize my Executor to access, control, and manage my digital assets and electronic " +
+      "communications, to the extent permitted by applicable law (including the Revised Uniform " +
+      "Fiduciary Access to Digital Assets Act), as if my Executor were the owner of those assets."
+    : null;
+
   // Fall back to the prototype's IL defaults if the counsel-approved ruleset
   // (TECHNICAL_SPEC.md §3) hasn't been seeded for this state yet.
   let rule = { witness_count: 2, self_proving_affidavit_available: true };
@@ -246,6 +277,10 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
       alternateGuardianName: alternateGuardianName || "[none named yet]",
       beneficiarySummary: beneficiarySummary || "[none named yet]",
       bequests,
+      petCareStatement,
+      disinheritanceStatement,
+      noContestStatement,
+      digitalAssetsStatement,
     },
     rule,
     documentCode,
@@ -279,6 +314,7 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
       alternateGuardianName,
       beneficiarySummary,
       bequests,
+      specialProvisions,
     },
     document_code: documentCode,
   });

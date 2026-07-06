@@ -23,7 +23,15 @@ export type LastWillData = {
   alternateGuardianName: string;
   beneficiarySummary: string;
   bequests: { assetDescription: string; beneficiary: string; share: string }[];
+  // All optional — each becomes its own Article only if the user actually
+  // opted in, unlike Articles I-IV, which are always present.
+  petCareStatement: string | null;
+  disinheritanceStatement: string | null;
+  noContestStatement: string | null;
+  digitalAssetsStatement: string | null;
 };
+
+const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
 const MARGIN = { top: 72, bottom: 96, left: 72, right: 72 };
 
@@ -186,6 +194,19 @@ export async function buildLastWillPdf({
     `[SAMPLE] I give the residue of my estate to ${data.beneficiarySummary}. ` +
       `Specific bequests are listed in Schedule A.`
   );
+
+  let nextArticleNumber = 5;
+  function optionalArticle(title: string, statement: string | null) {
+    if (!statement) return;
+    heading(`Article ${ROMAN_NUMERALS[nextArticleNumber - 1]} — ${title}`);
+    doc.text(`[SAMPLE] ${statement}`);
+    nextArticleNumber += 1;
+  }
+
+  optionalArticle("Care of Pets", data.petCareStatement);
+  optionalArticle("Disinheritance", data.disinheritanceStatement);
+  optionalArticle("No-Contest Clause", data.noContestStatement);
+  optionalArticle("Digital Assets", data.digitalAssetsStatement);
 
   // Schedule A and the attestation each start on their own page — a will's
   // exhibits and signature block are conventionally kept visually separate
