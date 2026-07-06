@@ -16,6 +16,7 @@ export type LastWillData = {
   testatorName: string;
   testatorAddress: string;
   stateOfExecution: string;
+  familyStatement: string;
   primaryExecutorName: string;
   alternateExecutorName: string;
   primaryGuardianName: string;
@@ -164,7 +165,7 @@ export async function buildLastWillPdf({
   }
 
   heading("Article I — Family Information");
-  doc.text("[SAMPLE] This Article identifies my family for purposes of this Will.");
+  doc.text(`[SAMPLE] ${data.familyStatement}`);
 
   heading("Article II — Appointment of Executor");
   doc.text(
@@ -186,6 +187,10 @@ export async function buildLastWillPdf({
       `Specific bequests are listed in Schedule A.`
   );
 
+  // Schedule A and the attestation each start on their own page — a will's
+  // exhibits and signature block are conventionally kept visually separate
+  // from the body, and it means adding a bequest never reflows Article text.
+  doc.addPage();
   heading("Schedule A — Specific Bequests");
   drawBequestsTable(doc, data.bequests);
 

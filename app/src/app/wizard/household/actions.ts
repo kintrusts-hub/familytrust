@@ -7,6 +7,83 @@ import { buildLastWillPdf } from "@/lib/templates/lastWillPdf";
 
 export type ActionState = { success: boolean } | null;
 
+type FamilyAnswer = {
+  maritalStatus?: string;
+  spouseName?: string;
+  children?: { name: string; isMinor: boolean }[];
+};
+
+async function getFamilyAnswer(
+  supabase: Awaited<ReturnType<typeof verifySession>>["supabase"],
+  planId: string
+): Promise<FamilyAnswer> {
+  const { data } = await supabase
+    .from("intake_responses")
+    .select("answer")
+    .eq("plan_id", planId)
+    .eq("question_key", "family")
+    .maybeSingle();
+  return (data?.answer as FamilyAnswer) ?? {};
+}
+
+async function saveFamilyAnswer(
+  supabase: Awaited<ReturnType<typeof verifySession>>["supabase"],
+  planId: string,
+  answer: FamilyAnswer
+): Promise<void> {
+  const { error } = await supabase
+    .from("intake_responses")
+    .upsert(
+      { plan_id: planId, question_key: "family", answer },
+      { onConflict: "plan_id,question_key" }
+    );
+  if (error) throw new Error(error.message);
+}
+
+// Marital status and children live in their own "family" intake_responses
+// key (same save-and-resume pattern as "testator"), rather than a new table
+// — nothing else in the app needs to join against a child as a party/role,
+// so a JSON blob is enough and avoids a migration for a will-only concept.
+export async function saveMaritalStatus(_prevState: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await verifySession();
+  const planId = String(formData.get("plan_id"));
+  const maritalStatus = String(formData.get("marital_status") || "");
+  const spouseName = String(formData.get("spouse_name") || "");
+
+  const existing = await getFamilyAnswer(supabase, planId);
+  await saveFamilyAnswer(supabase, planId, { ...existing, maritalStatus, spouseName });
+
+  revalidatePath("/wizard/household");
+  return { success: true };
+}
+
+export async function addChild(_prevState: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await verifySession();
+  const planId = String(formData.get("plan_id"));
+  const name = String(formData.get("child_name") || "").trim();
+  const isMinor = formData.get("is_minor") === "on";
+  if (!name) return { success: false };
+
+  const existing = await getFamilyAnswer(supabase, planId);
+  const children = [...(existing.children ?? []), { name, isMinor }];
+  await saveFamilyAnswer(supabase, planId, { ...existing, children });
+
+  revalidatePath("/wizard/household");
+  return { success: true };
+}
+
+export async function removeChild(formData: FormData): Promise<void> {
+  const { supabase } = await verifySession();
+  const planId = String(formData.get("plan_id"));
+  const index = Number(formData.get("child_index"));
+
+  const existing = await getFamilyAnswer(supabase, planId);
+  const children = (existing.children ?? []).filter((_, i) => i !== index);
+  await saveFamilyAnswer(supabase, planId, { ...existing, children });
+
+  revalidatePath("/wizard/household");
+}
+
 // Saves into intake_responses per TECHNICAL_SPEC.md §1 (normalized answers
 // table for save-and-resume). Only the "testator" question — executor,
 // guardian, and beneficiary data live in their own normalized tables
@@ -66,6 +143,31 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
     .eq("question_key", "testator")
     .maybeSingle();
   const testator = (testatorResponse?.answer as { fullName?: string; address?: string }) ?? {};
+
+  const family = await getFamilyAnswer(supabase, planId);
+  // A former spouse is deliberately never named here: most states
+  // automatically revoke any gift/appointment to an ex-spouse once a divorce
+  // is final regardless of the will's wording, so only the *current* marital
+  // status matters for Article I (see helper-text-content.ts "marital_status").
+  const maritalStatement =
+    family.maritalStatus === "married" && family.spouseName
+      ? `I am currently married to ${family.spouseName}.`
+      : family.maritalStatus === "married"
+        ? "I am currently married."
+        : family.maritalStatus === "divorced"
+          ? "I am currently divorced."
+          : family.maritalStatus === "widowed"
+            ? "I am currently widowed."
+            : family.maritalStatus === "single"
+              ? "I am currently unmarried."
+              : "[Marital status not yet provided]";
+  const children = family.children ?? [];
+  const childrenStatement = children.length
+    ? `I have the following children: ${children
+        .map((c) => (c.isMinor ? `${c.name} (a minor)` : c.name))
+        .join(", ")}.`
+    : "I have no children.";
+  const familyStatement = `${maritalStatement} ${childrenStatement}`;
 
   const { data: partyRoles } = await supabase
     .from("document_party_roles")
@@ -137,6 +239,7 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
       testatorName: testator.fullName || "[Not yet provided]",
       testatorAddress: testator.address || "[Not yet provided]",
       stateOfExecution: plan.state_of_execution,
+      familyStatement,
       primaryExecutorName: primaryExecutorName || "[none named yet]",
       alternateExecutorName: alternateExecutorName || "[none named yet]",
       primaryGuardianName: primaryGuardianName || "[none named yet]",
@@ -169,6 +272,7 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
     pdf_hash: pdfHash,
     answer_snapshot: {
       testator,
+      family,
       primaryExecutorName,
       alternateExecutorName,
       primaryGuardianName,

@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
-import { HouseholdForm, GenerateDraftForm } from "./household-forms";
+import {
+  HouseholdForm,
+  FamilyForm,
+  AddChildForm,
+  ChildrenList,
+  GenerateDraftForm,
+} from "./household-forms";
 
 export default async function WizardHouseholdPage({
   searchParams,
@@ -29,6 +35,19 @@ export default async function WizardHouseholdPage({
     .eq("question_key", "testator")
     .maybeSingle();
   const testator = (testatorResponse?.answer as { fullName?: string; address?: string }) ?? {};
+
+  const { data: familyResponse } = await supabase
+    .from("intake_responses")
+    .select("answer")
+    .eq("plan_id", planId)
+    .eq("question_key", "family")
+    .maybeSingle();
+  const family =
+    (familyResponse?.answer as {
+      maritalStatus?: string;
+      spouseName?: string;
+      children?: { name: string; isMinor: boolean }[];
+    }) ?? {};
 
   const { data: document } = await supabase
     .from("documents")
@@ -73,6 +92,17 @@ export default async function WizardHouseholdPage({
         defaultFullName={testator.fullName ?? ""}
         defaultAddress={testator.address ?? ""}
       />
+
+      <FamilyForm
+        planId={planId}
+        defaultMaritalStatus={family.maritalStatus ?? ""}
+        defaultSpouseName={family.spouseName ?? ""}
+      />
+
+      <div className="space-y-3">
+        <AddChildForm planId={planId} />
+        <ChildrenList planId={planId} kids={family.children ?? []} />
+      </div>
 
       <Link href={`/wizard/executor?plan=${planId}`} className="block text-sm underline">
         Next: Executor →
