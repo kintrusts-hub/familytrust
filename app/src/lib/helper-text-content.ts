@@ -46,4 +46,6 @@ export const HELPER_TEXT: Record<string, string> = {
     "A power of attorney typically spells out exactly which categories of financial matters your agent can act in, rather than granting open-ended authority. Selecting only the categories you actually want covered limits your agent's authority to those areas; leaving a category unchecked means your agent can't act in it on your behalf.",
   poa_durability:
     "A power of attorney can take effect immediately upon signing (a 'durable' power of attorney continues even if you later become incapacitated) or only spring into effect if you become incapacitated. An immediately-effective one avoids the delay and potential dispute involved in proving incapacity, but means your agent could act while you're still fully capable — a tradeoff worth thinking about based on how much you trust your agent. This is general information, not personalized legal advice.",
+  hipaa_authorized_persons:
+    "HIPAA generally prevents health care providers from sharing your medical information with anyone but you, even close family, without your written authorization. This form lets you name specific people — a spouse, adult child, or anyone else — who can get updates or records from your doctors, which is often needed quickly during a medical emergency rather than sorted out after the fact.",
 };

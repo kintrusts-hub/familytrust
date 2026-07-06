@@ -2,6 +2,14 @@ import { verifySession } from "@/lib/dal";
 import { startPlan } from "./actions";
 import { inviteHouseholdMember } from "@/lib/invite-actions";
 
+// Document types with their own single-page wizard (as opposed to last_will,
+// which spans the multi-step /wizard/household chain and keeps its own
+// "Continue questionnaire" link below).
+const DOCUMENT_WIZARD_PATHS: Record<string, string> = {
+  durable_poa: "/wizard/poa",
+  hipaa_authorization: "/wizard/hipaa",
+};
+
 export default async function DashboardPage() {
   const { user, supabase } = await verifySession();
 
@@ -64,8 +72,11 @@ export default async function DashboardPage() {
                 <span>{doc.document_type.replaceAll("_", " ")}</span>
                 <span className="flex items-center gap-2">
                   <span className="text-muted text-xs uppercase">{doc.status}</span>
-                  {doc.document_type === "durable_poa" && (
-                    <a href={`/wizard/poa?plan=${plan.id}`} className="text-xs underline">
+                  {DOCUMENT_WIZARD_PATHS[doc.document_type] && (
+                    <a
+                      href={`${DOCUMENT_WIZARD_PATHS[doc.document_type]}?plan=${plan.id}`}
+                      className="text-xs underline"
+                    >
                       Continue →
                     </a>
                   )}
