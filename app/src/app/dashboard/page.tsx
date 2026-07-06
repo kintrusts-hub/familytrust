@@ -62,7 +62,14 @@ export default async function DashboardPage() {
             {plan.documents?.map((doc) => (
               <li key={doc.id} className="flex items-center justify-between">
                 <span>{doc.document_type.replaceAll("_", " ")}</span>
-                <span className="text-muted text-xs uppercase">{doc.status}</span>
+                <span className="flex items-center gap-2">
+                  <span className="text-muted text-xs uppercase">{doc.status}</span>
+                  {doc.document_type === "durable_poa" && (
+                    <a href={`/wizard/poa?plan=${plan.id}`} className="text-xs underline">
+                      Continue →
+                    </a>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
