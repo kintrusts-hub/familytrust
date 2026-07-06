@@ -5,7 +5,7 @@ Living document. Updated as we brainstorm. Status markers: `[OPEN]` = needs a de
 ## 1. Positioning
 - [DECIDED] Self-help document generator for DIY consumers (not an attorney-provided/reviewed service), similar in spirit to LegalZoom / Trust & Will.
 - [DECIDED] Target jurisdiction: all 50 US states, from v1 launch (no phased state rollout). The state-by-state legal ruleset (§3) is therefore a v1 requirement, not a later enhancement.
-- [DECIDED] Product v1 scope = Wills module only. Trusts ([[TRUSTS_REQUIREMENTS.md]]) is a later phase; keep data model compatible so a future Trusts module can reuse grantor/family/asset intake data.
+- [DECIDED] **Development order vs. launch timing are different things.** Engineering builds Wills first, then Trusts ([[TRUSTS_REQUIREMENTS.md]]), sequentially — the data model stays compatible so Trusts can reuse grantor/family/asset intake data (§6), and Trusts' own requirements gathering treats itself as "phase 2" in that build sense. But the **public launch is simultaneous**: the product doesn't go live to customers until both modules are ready, so marketing/domain/brand decisions should assume both are present from day one, not a wills-only launch followed by a later trusts announcement.
 - Clear disclaimers required: "this is not legal advice, no attorney-client relationship formed."
 
 ## 2. Target Users / Personas

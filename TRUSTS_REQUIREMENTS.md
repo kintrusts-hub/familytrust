@@ -4,7 +4,7 @@ Living document. Updated as we brainstorm. Status markers: `[OPEN]` = needs a de
 
 ## 1. Positioning
 - [DECIDED] Self-help document generator for DIY consumers, all 50 US states long-term.
-- [DECIDED] Trusts is a **later phase**, after Wills v1 ships ([[WILLS_REQUIREMENTS.md]]). Still capturing requirements now so the Wills data model stays compatible (e.g., grantor/family/asset intake reusable by a future Trusts module).
+- [DECIDED] Trusts is a **later development phase** — engineering builds it after Wills ([[WILLS_REQUIREMENTS.md]]), reusing the Wills data model (grantor/family/asset intake). But this is a build-sequencing decision, not a launch-sequencing one: **public launch is simultaneous** for Wills and Trusts, so the product is never marketed or sold as "wills only" — see [[WILLS_REQUIREMENTS.md]] §1.
 - Trusts are legally more complex than wills — higher stakes if done wrong (e.g., an unfunded trust does nothing). Product must set expectations clearly and emphasize the "funding" step (see §7).
 
 ## 2. Target Users / Personas
@@ -103,7 +103,7 @@ Living document. Updated as we brainstorm. Status markers: `[OPEN]` = needs a de
 - As with the Wills value proposition, this is a starting positioning statement, not finished marketing copy — competitive differentiation against named incumbents isn't asserted here without real market research.
 
 **Development-readiness checklist** — status of each area needed to start building:
-- Positioning & phasing (§1): decided — explicitly phase 2, after Wills ships.
+- Positioning & phasing (§1): decided — built as phase 2 after Wills, but launched to the public simultaneously with Wills, not staggered.
 - Target personas & decision support (§2): decided.
 - Legal ruleset sourcing/compliance approach (§3): decided — reuses the Wills vendor/counsel relationship, extended in scope.
 - Trust types & bundling (§4): decided.
@@ -115,4 +115,4 @@ Living document. Updated as we brainstorm. Status markers: `[OPEN]` = needs a de
 - Relationship to Wills module (§11): decided at the principle level (bundled pour-over will, shared intake data).
 - Out-of-scope boundaries (§12): decided.
 - Monetization model (§13): decided.
-- **Net assessment: the Trusts module is requirements-ready, but intentionally not started until the Wills module ships.** Nearly every piece of shared infrastructure it depends on — the account/dashboard, encrypted document storage and versioning, the household-linking model, and the legal-ruleset vendor/counsel relationship — is being built and validated by Wills first (per §1). Starting Trusts engineering before that infrastructure is proven would risk duplicating or reworking it. The one Trusts-specific dependency to line up before development begins is extending the legal-content vendor/counsel engagement (§3) to cover trust-specific and real-estate-deed content, alongside its Wills-specific work.
+- **Net assessment: the Trusts module is requirements-ready, but engineering intentionally doesn't start on it until the Wills module ships — this affects the build schedule only, since the public launch includes both modules together, not Wills alone.** Nearly every piece of shared infrastructure it depends on — the account/dashboard, encrypted document storage and versioning, the household-linking model, and the legal-ruleset vendor/counsel relationship — is being built and validated by Wills first (per §1). Starting Trusts engineering before that infrastructure is proven would risk duplicating or reworking it. The one Trusts-specific dependency to line up before development begins is extending the legal-content vendor/counsel engagement (§3) to cover trust-specific and real-estate-deed content, alongside its Wills-specific work.
