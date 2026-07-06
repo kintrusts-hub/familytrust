@@ -12,8 +12,8 @@ export default function SignUpPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-8">
-      <h1 className="mb-2 text-xl font-semibold">Create your account</h1>
-      <p className="mb-6 text-sm text-gray-500">
+      <h1 className="brand-heading mb-2 text-xl font-semibold">Create your account</h1>
+      <p className="text-muted mb-6 text-sm">
         You&apos;ll be set up as the primary account for your household — you can invite your
         spouse or other household members once you&apos;re in.
       </p>
@@ -27,7 +27,7 @@ export default function SignUpPage() {
             name="email"
             required
             placeholder="you@example.com"
-            className="w-full rounded border px-3 py-2"
+            className="field-input w-full"
           />
           <input
             type="password"
@@ -35,7 +35,7 @@ export default function SignUpPage() {
             required
             minLength={8}
             placeholder="Password (min. 8 characters)"
-            className="w-full rounded border px-3 py-2"
+            className="field-input w-full"
           />
           <input
             type="password"
@@ -43,20 +43,16 @@ export default function SignUpPage() {
             required
             minLength={8}
             placeholder="Confirm password"
-            className="w-full rounded border px-3 py-2"
+            className="field-input w-full"
           />
           {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
-          <button
-            disabled={pending}
-            type="submit"
-            className="w-full rounded bg-black px-3 py-2 text-white disabled:opacity-50"
-          >
+          <button disabled={pending} type="submit" className="btn-primary w-full">
             {pending ? "Creating account…" : "Create account"}
           </button>
         </form>
       )}
 
-      <p className="mt-6 text-center text-sm text-gray-500">
+      <p className="text-muted mt-6 text-center text-sm">
         Already have an account?{" "}
         <Link href="/sign-in" className="underline">
           Sign in

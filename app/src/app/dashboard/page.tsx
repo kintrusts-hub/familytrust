@@ -25,14 +25,14 @@ export default async function DashboardPage() {
     : { count: null };
 
   return (
-    <main className="mx-auto max-w-2xl p-8">
-      <div className="mb-6">
-        <h1 className="text-xl font-semibold">Your plans</h1>
-        <p className="text-sm text-gray-500">{user.email}</p>
+    <main className="mx-auto max-w-2xl space-y-4 p-8">
+      <div className="mb-2">
+        <h1 className="brand-heading text-xl font-semibold">Your plans</h1>
+        <p className="text-muted text-sm">{user.email}</p>
       </div>
 
       {!plans?.length && (
-        <form action={startPlan} className="space-y-3 rounded border p-4">
+        <form action={startPlan} className="module-panel space-y-3 p-4">
           <p className="text-sm">You don&apos;t have a plan yet. Start your Wills bundle:</p>
           <label className="block text-sm">
             State of execution (2-letter code)
@@ -40,29 +40,29 @@ export default async function DashboardPage() {
               name="state"
               defaultValue="IL"
               maxLength={2}
-              className="mt-1 w-24 rounded border px-2 py-1 uppercase"
+              className="field-input mt-1 w-24 uppercase"
             />
           </label>
-          <button type="submit" className="rounded bg-black px-3 py-2 text-white">
+          <button type="submit" className="btn-primary">
             Start my Wills bundle
           </button>
         </form>
       )}
 
       {plans?.map((plan) => (
-        <div key={plan.id} className="mb-4 rounded border p-4">
+        <div key={plan.id} className="module-panel p-4">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-medium">
+            <h2 className="brand-heading font-medium">
               {plan.plan_type === "wills_bundle" ? "Wills bundle" : "Trusts bundle"} —{" "}
               {plan.state_of_execution}
             </h2>
-            <span className="text-xs uppercase text-gray-500">{plan.status}</span>
+            <span className="text-muted text-xs uppercase">{plan.status}</span>
           </div>
           <ul className="space-y-1 text-sm">
             {plan.documents?.map((doc) => (
               <li key={doc.id} className="flex items-center justify-between">
                 <span>{doc.document_type.replaceAll("_", " ")}</span>
-                <span className="text-xs uppercase text-gray-500">{doc.status}</span>
+                <span className="text-muted text-xs uppercase">{doc.status}</span>
               </li>
             ))}
           </ul>
@@ -75,9 +75,9 @@ export default async function DashboardPage() {
         </div>
       ))}
 
-      <div className="mt-8 rounded border p-4">
-        <h2 className="mb-1 font-medium">Household</h2>
-        <p className="mb-3 text-sm text-gray-500">
+      <div className="module-panel p-4">
+        <h2 className="brand-heading mb-1 font-medium">Household</h2>
+        <p className="text-muted mb-3 text-sm">
           {membership
             ? `You're the ${membership.role} of a household with ${householdSize ?? 1} member(s).`
             : "You're not linked to a household yet — inviting someone below creates one."}
@@ -88,9 +88,9 @@ export default async function DashboardPage() {
             name="email"
             required
             placeholder="spouse@example.com"
-            className="flex-1 rounded border px-3 py-2 text-sm"
+            className="field-input flex-1 text-sm"
           />
-          <button type="submit" className="rounded bg-black px-3 py-2 text-sm text-white">
+          <button type="submit" className="btn-primary text-sm">
             Invite
           </button>
         </form>

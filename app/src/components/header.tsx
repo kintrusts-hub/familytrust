@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/lib/dal";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 // Server Component — reads auth state directly (not verifySession(), which
 // would redirect signed-out visitors away from public pages like the
@@ -22,12 +23,12 @@ export async function Header() {
   }
 
   return (
-    <header className="border-b">
-      <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-        <Link href="/" className="text-lg font-semibold">
+    <header style={{ borderBottom: "1px solid var(--color-border)" }}>
+      <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+        <Link href="/" className="brand-heading text-xl font-semibold">
           Kintrusts
         </Link>
-        <nav className="flex items-center gap-4 text-sm">
+        <nav className="flex items-center gap-5 text-sm">
           {user ? (
             <>
               <Link href="/dashboard" className="hover:underline">
@@ -39,7 +40,7 @@ export async function Header() {
                 </Link>
               )}
               <form action={signOut}>
-                <button type="submit" className="text-gray-500 hover:underline">
+                <button type="submit" className="text-muted hover:underline">
                   Sign out
                 </button>
               </form>
@@ -49,14 +50,12 @@ export async function Header() {
               <Link href="/sign-in" className="hover:underline">
                 Sign in
               </Link>
-              <Link
-                href="/sign-up"
-                className="rounded bg-black px-3 py-1.5 text-white hover:bg-gray-800"
-              >
+              <Link href="/sign-up" className="btn-primary text-sm">
                 Sign up
               </Link>
             </>
           )}
+          <ThemeToggle />
         </nav>
       </div>
     </header>

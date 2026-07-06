@@ -5,11 +5,16 @@ import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { buildLastWillPdf } from "@/lib/templates/lastWillPdf";
 
+export type ActionState = { success: boolean } | null;
+
 // Saves into intake_responses per TECHNICAL_SPEC.md §1 (normalized answers
 // table for save-and-resume). Only the "testator" question in this first
 // slice — guardian/beneficiary steps are follow-on wizard pages, not built
 // yet; the generation API falls back to placeholder text for them.
-export async function saveHousehold(formData: FormData) {
+// Takes/returns (prevState, result) so the client can drive useActionState —
+// see submit-button.tsx — since plain server actions give no pending/success
+// feedback on their own.
+export async function saveHousehold(_prevState: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
 
@@ -29,13 +34,14 @@ export async function saveHousehold(formData: FormData) {
   await supabase.from("plans").update({ status: "in_progress" }).eq("id", planId);
 
   revalidatePath("/wizard/household");
+  return { success: true };
 }
 
 // Vertical-slice document generation: reuses the prototype/ pipeline (tagged
 // PDF, page numbering, watermark, footer document ID) but wired to real
 // Supabase data instead of a static sample file. Guardian/beneficiary steps
 // aren't built yet, so those fields fall back to placeholder text.
-export async function generateDraft(formData: FormData) {
+export async function generateDraft(_prevState: ActionState, formData: FormData): Promise<ActionState> {
   const { user, supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
 
@@ -143,4 +149,5 @@ export async function generateDraft(formData: FormData) {
 
   revalidatePath("/wizard/household");
   revalidatePath("/dashboard");
+  return { success: true };
 }

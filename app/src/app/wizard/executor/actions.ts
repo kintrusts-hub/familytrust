@@ -6,10 +6,13 @@ import { verifySession } from "@/lib/dal";
 const PRIMARY_ROLE = "executor_primary";
 const ALTERNATE_ROLE = "executor_alternate";
 
+export type ActionState = { success: boolean } | null;
+
 // Same pattern as wizard/household: upsert into the normalized parties /
 // document_party_roles tables (TECHNICAL_SPEC.md §1) rather than a single
 // answer blob, since a party can be named in multiple roles/documents.
-export async function saveExecutor(formData: FormData) {
+// Takes/returns (prevState, result) to drive useActionState (submit-button.tsx).
+export async function saveExecutor(_prevState: ActionState, formData: FormData): Promise<ActionState> {
   const { user, supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
 
@@ -64,4 +67,5 @@ export async function saveExecutor(formData: FormData) {
   if (alternateName) await upsertRole(ALTERNATE_ROLE, alternateName, alternateAddress);
 
   revalidatePath("/wizard/executor");
+  return { success: true };
 }

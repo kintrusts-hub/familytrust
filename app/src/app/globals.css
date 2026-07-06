@@ -1,26 +1,105 @@
 @import "tailwindcss";
 
+/* Two named themes (README concept: "Executive Suite" dark / "Classic
+   Registry" light) — toggled by next-themes via a `dark` class on <html>,
+   not OS preference, since the mockup calls for a user-facing switch. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4efe3; /* soft, muted cream paper */
+  --background-elevated: #faf7f0; /* light linen module */
+  --foreground: #1f2a44; /* classic navy ink */
+  --foreground-muted: #5b6478;
+  --accent: #1f2a44; /* navy */
+  --accent-contrast: #f4efe3;
+  --accent-secondary: #8a5a35; /* warm leather brown */
+  --border: #d9cdb2; /* aged-paper edge */
+  --border-strong: #b9a97e;
+}
+
+.dark {
+  --background: #1b1d21; /* deep, solid charcoal */
+  --background-elevated: #24262b; /* solid grey module */
+  --foreground: #f0ece0; /* off-white / warm beige */
+  --foreground-muted: #b7ae9c;
+  --accent: #b08d57; /* antique brass */
+  --accent-contrast: #1b1d21;
+  --accent-secondary: #b08d57;
+  --border: #4a4033; /* muted brass trim */
+  --border-strong: #7a6a45;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-background-elevated: var(--background-elevated);
   --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-accent: var(--accent);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-serif: var(--font-display);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Shared "institutional" component patterns — reused across the homepage,
+   dashboard, and wizard steps instead of repeating long class strings. */
+@layer components {
+  .brand-heading {
+    font-family: var(--font-serif);
+    letter-spacing: 0.01em;
+  }
+
+  .module-panel {
+    background: var(--color-background-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: 0.25rem;
+  }
+
+  .btn-primary {
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+    border-radius: 0.2rem;
+    padding: 0.625rem 1.25rem;
+    font-weight: 500;
+    transition: opacity 0.15s ease;
+  }
+  .btn-primary:hover {
+    opacity: 0.88;
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-foreground);
+    border-radius: 0.2rem;
+    padding: 0.625rem 1.25rem;
+  }
+  .btn-secondary:hover {
+    border-color: var(--color-accent-secondary);
+  }
+
+  .field-input {
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    color: var(--color-foreground);
+    border-radius: 0.2rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .field-input:focus {
+    outline: 2px solid var(--color-accent-secondary);
+    outline-offset: 1px;
+  }
+
+  .text-muted {
+    color: var(--color-foreground-muted);
+  }
 }

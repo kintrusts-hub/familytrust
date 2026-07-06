@@ -11,8 +11,8 @@ export default function ResetPasswordPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-8">
-      <h1 className="mb-2 text-xl font-semibold">Reset your password</h1>
-      <p className="mb-6 text-sm text-gray-500">
+      <h1 className="brand-heading mb-2 text-xl font-semibold">Reset your password</h1>
+      <p className="text-muted mb-6 text-sm">
         We&apos;ll email you a link to set a new password.
       </p>
 
@@ -27,14 +27,10 @@ export default function ResetPasswordPage() {
             name="email"
             required
             placeholder="you@example.com"
-            className="w-full rounded border px-3 py-2"
+            className="field-input w-full"
           />
           {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
-          <button
-            disabled={pending}
-            type="submit"
-            className="w-full rounded bg-black px-3 py-2 text-white disabled:opacity-50"
-          >
+          <button disabled={pending} type="submit" className="btn-primary w-full">
             {pending ? "Sending…" : "Email me a reset link"}
           </button>
         </form>

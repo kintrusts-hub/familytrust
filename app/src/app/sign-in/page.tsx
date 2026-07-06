@@ -12,7 +12,7 @@ export default function SignInPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-8">
-      <h1 className="mb-2 text-xl font-semibold">Welcome back</h1>
+      <h1 className="brand-heading mb-2 text-xl font-semibold">Welcome back</h1>
 
       <form action={action} className="space-y-3">
         <input
@@ -20,26 +20,22 @@ export default function SignInPage() {
           name="email"
           required
           placeholder="you@example.com"
-          className="w-full rounded border px-3 py-2"
+          className="field-input w-full"
         />
         <input
           type="password"
           name="password"
           required
           placeholder="Password"
-          className="w-full rounded border px-3 py-2"
+          className="field-input w-full"
         />
         {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
-        <button
-          disabled={pending}
-          type="submit"
-          className="w-full rounded bg-black px-3 py-2 text-white disabled:opacity-50"
-        >
+        <button disabled={pending} type="submit" className="btn-primary w-full">
           {pending ? "Signing in…" : "Sign in"}
         </button>
       </form>
 
-      <div className="mt-4 flex justify-between text-sm text-gray-500">
+      <div className="text-muted mt-4 flex justify-between text-sm">
         <Link href="/reset-password" className="underline">
           Forgot password?
         </Link>
