@@ -7,8 +7,8 @@ import { buildLastWillPdf } from "@/lib/templates/lastWillPdf";
 
 // Saves into intake_responses per TECHNICAL_SPEC.md §1 (normalized answers
 // table for save-and-resume). Only the "testator" question in this first
-// slice — executor/guardian/beneficiary steps are follow-on wizard pages,
-// not built yet; the generation API falls back to placeholder text for them.
+// slice — guardian/beneficiary steps are follow-on wizard pages, not built
+// yet; the generation API falls back to placeholder text for them.
 export async function saveHousehold(formData: FormData) {
   const { supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
@@ -33,9 +33,8 @@ export async function saveHousehold(formData: FormData) {
 
 // Vertical-slice document generation: reuses the prototype/ pipeline (tagged
 // PDF, page numbering, watermark, footer document ID) but wired to real
-// Supabase data instead of a static sample file. Executor/guardian/
-// beneficiary steps aren't built yet, so those fields fall back to
-// placeholder text — this proves the pipeline, not the full questionnaire.
+// Supabase data instead of a static sample file. Guardian/beneficiary steps
+// aren't built yet, so those fields fall back to placeholder text.
 export async function generateDraft(formData: FormData) {
   const { user, supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
@@ -63,6 +62,24 @@ export async function generateDraft(formData: FormData) {
     .maybeSingle();
   const testator = (testatorResponse?.answer as { fullName?: string; address?: string }) ?? {};
 
+  const { data: executorRoles } = await supabase
+    .from("document_party_roles")
+    .select("role, parties(first_name, last_name)")
+    .eq("document_id", document.id)
+    .in("role", ["executor_primary", "executor_alternate"]);
+  const executorRolesTyped = (executorRoles ?? []) as unknown as {
+    role: string;
+    parties: { first_name: string; last_name: string } | null;
+  }[];
+  const fullName = (p: { first_name: string; last_name: string } | null) =>
+    p ? `${p.first_name} ${p.last_name}`.trim() : "";
+  const primaryExecutorName = fullName(
+    executorRolesTyped.find((r) => r.role === "executor_primary")?.parties ?? null
+  );
+  const alternateExecutorName = fullName(
+    executorRolesTyped.find((r) => r.role === "executor_alternate")?.parties ?? null
+  );
+
   // Fall back to the prototype's IL defaults if the counsel-approved ruleset
   // (TECHNICAL_SPEC.md §3) hasn't been seeded for this state yet.
   let rule = { witness_count: 2, self_proving_affidavit_available: true };
@@ -88,8 +105,8 @@ export async function generateDraft(formData: FormData) {
       testatorName: testator.fullName || "[Not yet provided]",
       testatorAddress: testator.address || "[Not yet provided]",
       stateOfExecution: plan.state_of_execution,
-      primaryExecutorName: "[none named yet]",
-      alternateExecutorName: "[none named yet]",
+      primaryExecutorName: primaryExecutorName || "[none named yet]",
+      alternateExecutorName: alternateExecutorName || "[none named yet]",
       primaryGuardianName: "[none named yet]",
       beneficiarySummary: "[none named yet]",
       bequests: [],
@@ -117,7 +134,7 @@ export async function generateDraft(formData: FormData) {
     status: "draft",
     pdf_storage_key: storageKey,
     pdf_hash: pdfHash,
-    answer_snapshot: { testator },
+    answer_snapshot: { testator, primaryExecutorName, alternateExecutorName },
     document_code: documentCode,
   });
   if (versionError) throw new Error(versionError.message);

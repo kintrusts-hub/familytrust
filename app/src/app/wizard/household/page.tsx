@@ -97,6 +97,10 @@ export default async function WizardHouseholdPage({
         </button>
       </form>
 
+      <Link href={`/wizard/executor?plan=${planId}`} className="block text-sm underline">
+        Next: Executor →
+      </Link>
+
       <form action={generateDraft} className="space-y-3 rounded border p-4">
         <input type="hidden" name="plan_id" value={planId} />
         <p className="text-sm">
