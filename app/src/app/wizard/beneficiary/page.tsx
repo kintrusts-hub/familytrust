@@ -91,8 +91,8 @@ export default async function WizardBeneficiaryPage({
         <BequestList bequests={specificBequests} />
       </div>
 
-      <Link href={`/wizard/household?plan=${planId}`} className="text-sm underline">
-        Done for now — back to household step to generate a draft
+      <Link href={`/wizard/review?plan=${planId}`} className="block text-sm underline">
+        Next: Review →
       </Link>
     </main>
   );
