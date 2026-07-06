@@ -70,8 +70,8 @@ export default async function WizardGuardianPage({
         defaultAlternateAddress={alternate?.address ?? ""}
       />
 
-      <Link href={`/wizard/household?plan=${planId}`} className="text-sm underline">
-        Done for now — back to household step to generate a draft
+      <Link href={`/wizard/beneficiary?plan=${planId}`} className="block text-sm underline">
+        Next: Beneficiaries →
       </Link>
     </main>
   );

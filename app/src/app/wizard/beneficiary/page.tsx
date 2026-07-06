@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { verifySession } from "@/lib/dal";
+import { ResiduaryForm, AddBequestForm, BequestList } from "./beneficiary-forms";
+
+type BequestRow = {
+  id: string;
+  share_type: string;
+  asset_description: string;
+  parties: { first_name: string; last_name: string; address: string | null } | null;
+};
+
+export default async function WizardBeneficiaryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string }>;
+}) {
+  const { plan: planId } = await searchParams;
+  const { supabase } = await verifySession();
+
+  if (!planId) {
+    return (
+      <p className="p-8">
+        Missing plan.{" "}
+        <Link href="/dashboard" className="underline">
+          Go back to the dashboard
+        </Link>
+        .
+      </p>
+    );
+  }
+
+  const { data: document } = await supabase
+    .from("documents")
+    .select("id")
+    .eq("plan_id", planId)
+    .eq("document_type", "last_will")
+    .maybeSingle();
+
+  const { data: bequests } = document
+    ? await supabase
+        .from("bequests")
+        .select("id, share_type, asset_description, parties(first_name, last_name, address)")
+        .eq("document_id", document.id)
+    : { data: null };
+
+  const bequestsTyped = (bequests ?? []) as unknown as BequestRow[];
+  const fullName = (p?: { first_name: string; last_name: string } | null) =>
+    p ? `${p.first_name} ${p.last_name}`.trim() : "";
+
+  const residuary = bequestsTyped.find((b) => b.share_type === "residuary");
+  const specificBequests = bequestsTyped
+    .filter((b) => b.share_type === "specific_item")
+    .map((b) => ({
+      id: b.id,
+      assetDescription: b.asset_description,
+      beneficiaryName: fullName(b.parties),
+    }));
+
+  return (
+    <main className="space-y-8 p-8">
+      <div>
+        <Link href={`/wizard/guardian?plan=${planId}`} className="text-muted text-sm underline">
+          ← Back to guardian
+        </Link>
+        <h1 className="brand-heading mb-1 mt-2 text-xl font-semibold">Beneficiaries — Step 4</h1>
+        <p className="text-muted text-sm">
+          Who should receive your property? Name a residuary beneficiary for everything not
+          specifically listed, and add specific bequests for particular items if you have any.
+        </p>
+      </div>
+
+      <ResiduaryForm
+        planId={planId}
+        defaultName={fullName(residuary?.parties)}
+        defaultAddress={residuary?.parties?.address ?? ""}
+      />
+
+      <div className="space-y-3">
+        <AddBequestForm planId={planId} />
+        <BequestList bequests={specificBequests} />
+      </div>
+
+      <Link href={`/wizard/household?plan=${planId}`} className="text-sm underline">
+        Done for now — back to household step to generate a draft
+      </Link>
+    </main>
+  );
+}

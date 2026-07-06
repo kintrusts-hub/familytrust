@@ -63,8 +63,8 @@ export default async function WizardHouseholdPage({
         </Link>
         <h1 className="brand-heading mb-1 mt-2 text-xl font-semibold">Household — Step 1</h1>
         <p className="text-muted text-sm">
-          This is a vertical-slice demo step. The beneficiary step isn&apos;t built yet — the
-          draft below uses placeholder text for that.
+          This is a vertical-slice demo step. Witnesses and other document types (POA, healthcare
+          directive, etc.) aren&apos;t built yet.
         </p>
       </div>
 

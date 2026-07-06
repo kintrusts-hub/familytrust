@@ -8,9 +8,9 @@ import { buildLastWillPdf } from "@/lib/templates/lastWillPdf";
 export type ActionState = { success: boolean } | null;
 
 // Saves into intake_responses per TECHNICAL_SPEC.md §1 (normalized answers
-// table for save-and-resume). Only the "testator" question in this first
-// slice — the beneficiary step is a follow-on wizard page, not built yet;
-// the generation API falls back to placeholder text for it.
+// table for save-and-resume). Only the "testator" question — executor,
+// guardian, and beneficiary data live in their own normalized tables
+// (see wizard/executor, wizard/guardian, wizard/beneficiary).
 // Takes/returns (prevState, result) so the client can drive useActionState —
 // see submit-button.tsx — since plain server actions give no pending/success
 // feedback on their own.
@@ -39,8 +39,7 @@ export async function saveHousehold(_prevState: ActionState, formData: FormData)
 
 // Vertical-slice document generation: reuses the prototype/ pipeline (tagged
 // PDF, page numbering, watermark, footer document ID) but wired to real
-// Supabase data instead of a static sample file. The beneficiary step isn't
-// built yet, so that field falls back to placeholder text.
+// Supabase data instead of a static sample file.
 export async function generateDraft(_prevState: ActionState, formData: FormData): Promise<ActionState> {
   const { user, supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
@@ -85,6 +84,22 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
   const primaryGuardianName = byRole("guardian_primary");
   const alternateGuardianName = byRole("guardian_alternate");
 
+  const { data: bequestRows } = await supabase
+    .from("bequests")
+    .select("share_type, asset_description, parties(first_name, last_name)")
+    .eq("document_id", document.id);
+  const bequestRowsTyped = (bequestRows ?? []) as unknown as {
+    share_type: string;
+    asset_description: string;
+    parties: { first_name: string; last_name: string } | null;
+  }[];
+  const beneficiarySummary = fullName(
+    bequestRowsTyped.find((b) => b.share_type === "residuary")?.parties ?? null
+  );
+  const bequests = bequestRowsTyped
+    .filter((b) => b.share_type === "specific_item")
+    .map((b) => ({ assetDescription: b.asset_description, beneficiary: fullName(b.parties) }));
+
   // Fall back to the prototype's IL defaults if the counsel-approved ruleset
   // (TECHNICAL_SPEC.md §3) hasn't been seeded for this state yet.
   let rule = { witness_count: 2, self_proving_affidavit_available: true };
@@ -114,8 +129,8 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
       alternateExecutorName: alternateExecutorName || "[none named yet]",
       primaryGuardianName: primaryGuardianName || "[none named yet]",
       alternateGuardianName: alternateGuardianName || "[none named yet]",
-      beneficiarySummary: "[none named yet]",
-      bequests: [],
+      beneficiarySummary: beneficiarySummary || "[none named yet]",
+      bequests,
     },
     rule,
     documentCode,
@@ -146,6 +161,8 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
       alternateExecutorName,
       primaryGuardianName,
       alternateGuardianName,
+      beneficiarySummary,
+      bequests,
     },
     document_code: documentCode,
   });

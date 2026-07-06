@@ -1,0 +1,139 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { verifySession } from "@/lib/dal";
+
+const RESIDUARY_SHARE_TYPE = "residuary";
+const SPECIFIC_ITEM_SHARE_TYPE = "specific_item";
+
+export type ActionState = { success: boolean } | null;
+
+async function getLastWillDocumentId(
+  supabase: Awaited<ReturnType<typeof verifySession>>["supabase"],
+  planId: string
+): Promise<string> {
+  const { data: document, error } = await supabase
+    .from("documents")
+    .select("id")
+    .eq("plan_id", planId)
+    .eq("document_type", "last_will")
+    .single();
+  if (error || !document) throw new Error(error?.message ?? "Document not found");
+  return document.id;
+}
+
+async function upsertBeneficiaryParty(
+  supabase: Awaited<ReturnType<typeof verifySession>>["supabase"],
+  ownerUserId: string,
+  existingPartyId: string | null,
+  fullName: string,
+  address: string
+): Promise<string> {
+  const [firstName, ...rest] = fullName.trim().split(/\s+/);
+  const lastName = rest.join(" ") || firstName;
+
+  if (existingPartyId) {
+    const { error } = await supabase
+      .from("parties")
+      .update({ first_name: firstName, last_name: lastName, address })
+      .eq("id", existingPartyId);
+    if (error) throw new Error(error.message);
+    return existingPartyId;
+  }
+
+  const { data: party, error: partyError } = await supabase
+    .from("parties")
+    .insert({ owner_user_id: ownerUserId, first_name: firstName, last_name: lastName, address })
+    .select("id")
+    .single();
+  if (partyError || !party) throw new Error(partyError?.message ?? "Could not create party");
+  return party.id;
+}
+
+// Same normalized-tables pattern as wizard/executor and wizard/guardian, but
+// the beneficiary lives in `bequests` (TECHNICAL_SPEC.md §1) rather than
+// document_party_roles, since a bequest also carries a share_type/asset
+// description alongside the party reference.
+export async function saveResiduaryBeneficiary(
+  _prevState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const { user, supabase } = await verifySession();
+  const planId = String(formData.get("plan_id"));
+  const fullName = String(formData.get("beneficiary_name") || "");
+  const address = String(formData.get("beneficiary_address") || "");
+  if (!fullName) return { success: false };
+
+  const documentId = await getLastWillDocumentId(supabase, planId);
+
+  const { data: existingBequest } = await supabase
+    .from("bequests")
+    .select("id, party_id")
+    .eq("document_id", documentId)
+    .eq("share_type", RESIDUARY_SHARE_TYPE)
+    .maybeSingle();
+
+  const partyId = await upsertBeneficiaryParty(
+    supabase,
+    user.id,
+    existingBequest?.party_id ?? null,
+    fullName,
+    address
+  );
+
+  if (!existingBequest) {
+    const { error } = await supabase.from("bequests").insert({
+      document_id: documentId,
+      party_id: partyId,
+      asset_description: "The residue of my estate",
+      share_type: RESIDUARY_SHARE_TYPE,
+      share_value: "100%",
+    });
+    if (error) throw new Error(error.message);
+  }
+
+  revalidatePath("/wizard/beneficiary");
+  return { success: true };
+}
+
+export async function addSpecificBequest(
+  _prevState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const { user, supabase } = await verifySession();
+  const planId = String(formData.get("plan_id"));
+  const assetDescription = String(formData.get("asset_description") || "");
+  const fullName = String(formData.get("beneficiary_name") || "");
+  const address = String(formData.get("beneficiary_address") || "");
+  if (!assetDescription || !fullName) return { success: false };
+
+  const documentId = await getLastWillDocumentId(supabase, planId);
+  const partyId = await upsertBeneficiaryParty(supabase, user.id, null, fullName, address);
+
+  const { error } = await supabase.from("bequests").insert({
+    document_id: documentId,
+    party_id: partyId,
+    asset_description: assetDescription,
+    share_type: SPECIFIC_ITEM_SHARE_TYPE,
+  });
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/wizard/beneficiary");
+  return { success: true };
+}
+
+export async function removeSpecificBequest(formData: FormData): Promise<void> {
+  const { supabase } = await verifySession();
+  const bequestId = String(formData.get("bequest_id"));
+
+  // RLS ("owner manages bequests on own documents") scopes this to the
+  // caller's own documents, so no separate ownership check is needed here.
+  const { error } = await supabase
+    .from("bequests")
+    .delete()
+    .eq("id", bequestId)
+    .eq("share_type", SPECIFIC_ITEM_SHARE_TYPE);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/wizard/beneficiary");
+}

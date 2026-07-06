@@ -22,4 +22,8 @@ export const HELPER_TEXT: Record<string, string> = {
     "A will can name an alternate guardian in case the primary choice is unable or unwilling to serve when the time comes. Having a backup named helps ensure minor children are cared for by someone you've chosen rather than leaving that decision to a court without guidance.",
   guardian_address:
     "A guardian's address helps identify them clearly and gives the court a way to locate and contact them if the guardian designation is ever needed. Keeping this current helps the provision remain useful over time.",
+  residuary_beneficiary:
+    "The residuary beneficiary receives whatever is left of your estate after specific bequests, debts, and expenses are paid. Most wills name one so that nothing is left undecided — property not otherwise addressed passes under state intestacy law instead, which may not match what you'd have chosen.",
+  specific_bequest:
+    "A specific bequest is a particular item or amount of money left to a particular person or organization — for example, 'my grandmother's ring to my niece.' Anything not covered by a specific bequest passes to your residuary beneficiary instead.",
 };

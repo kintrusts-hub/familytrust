@@ -1,0 +1,108 @@
+"use client";
+
+import { useActionState } from "react";
+import { SubmitButton } from "@/components/submit-button";
+import { HelperText } from "@/components/helper-text";
+import { saveResiduaryBeneficiary, addSpecificBequest, removeSpecificBequest } from "./actions";
+
+export function ResiduaryForm({
+  planId,
+  defaultName,
+  defaultAddress,
+}: {
+  planId: string;
+  defaultName: string;
+  defaultAddress: string;
+}) {
+  const [state, formAction] = useActionState(saveResiduaryBeneficiary, null);
+
+  return (
+    <form action={formAction} className="module-panel space-y-3 p-4">
+      <input type="hidden" name="plan_id" value={planId} />
+      <h2 className="brand-heading text-sm font-semibold">Residuary beneficiary</h2>
+      <label className="block text-sm">
+        Full legal name
+        <HelperText questionKey="residuary_beneficiary" />
+        <input
+          name="beneficiary_name"
+          defaultValue={defaultName}
+          required
+          className="field-input mt-1 w-full"
+        />
+      </label>
+      <label className="block text-sm">
+        Address
+        <input
+          name="beneficiary_address"
+          defaultValue={defaultAddress}
+          className="field-input mt-1 w-full"
+        />
+      </label>
+      <div className="flex items-center gap-2">
+        <SubmitButton pendingText="Saving…">Save</SubmitButton>
+        {state?.success && <span className="text-sm text-green-700">Saved.</span>}
+      </div>
+    </form>
+  );
+}
+
+export function AddBequestForm({ planId }: { planId: string }) {
+  const [state, formAction] = useActionState(addSpecificBequest, null);
+
+  return (
+    <form action={formAction} className="module-panel space-y-3 p-4">
+      <input type="hidden" name="plan_id" value={planId} />
+      <h2 className="brand-heading text-sm font-semibold">Add a specific bequest</h2>
+      <label className="block text-sm">
+        Item or asset
+        <HelperText questionKey="specific_bequest" />
+        <input
+          name="asset_description"
+          placeholder="e.g. My grandmother's ring"
+          required
+          className="field-input mt-1 w-full"
+        />
+      </label>
+      <label className="block text-sm">
+        Beneficiary full legal name
+        <input name="beneficiary_name" required className="field-input mt-1 w-full" />
+      </label>
+      <label className="block text-sm">
+        Beneficiary address
+        <input name="beneficiary_address" className="field-input mt-1 w-full" />
+      </label>
+      <div className="flex items-center gap-2">
+        <SubmitButton pendingText="Adding…">Add bequest</SubmitButton>
+        {state?.success && <span className="text-sm text-green-700">Added.</span>}
+      </div>
+    </form>
+  );
+}
+
+export function BequestList({
+  bequests,
+}: {
+  bequests: { id: string; assetDescription: string; beneficiaryName: string }[];
+}) {
+  if (!bequests.length) {
+    return <p className="text-muted text-sm">No specific bequests added yet.</p>;
+  }
+
+  return (
+    <ul className="space-y-2">
+      {bequests.map((b) => (
+        <li key={b.id} className="module-panel flex items-center justify-between p-3 text-sm">
+          <span>
+            {b.assetDescription} → {b.beneficiaryName}
+          </span>
+          <form action={removeSpecificBequest}>
+            <input type="hidden" name="bequest_id" value={b.id} />
+            <button type="submit" className="text-muted text-xs underline">
+              Remove
+            </button>
+          </form>
+        </li>
+      ))}
+    </ul>
+  );
+}
