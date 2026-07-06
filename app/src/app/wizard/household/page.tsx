@@ -56,7 +56,7 @@ export default async function WizardHouseholdPage({
   }
 
   return (
-    <main className="mx-auto max-w-xl space-y-8 p-8">
+    <main className="space-y-8 p-8">
       <div>
         <Link href="/dashboard" className="text-muted text-sm underline">
           ← Back to dashboard

@@ -25,7 +25,7 @@ export default async function DashboardPage() {
     : { count: null };
 
   return (
-    <main className="mx-auto max-w-2xl space-y-4 p-8">
+    <main className="space-y-4 p-8">
       <div className="mb-2">
         <h1 className="brand-heading text-xl font-semibold">Your plans</h1>
         <p className="text-muted break-words text-sm">{user.email}</p>

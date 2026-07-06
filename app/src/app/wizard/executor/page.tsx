@@ -49,7 +49,7 @@ export default async function WizardExecutorPage({
     p ? `${p.first_name} ${p.last_name}`.trim() : "";
 
   return (
-    <main className="mx-auto max-w-xl space-y-8 p-8">
+    <main className="space-y-8 p-8">
       <div>
         <Link href={`/wizard/household?plan=${planId}`} className="text-muted text-sm underline">
           ← Back to household

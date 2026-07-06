@@ -15,7 +15,7 @@ export default async function AdminPage() {
     .order("created_at", { ascending: false });
 
   return (
-    <main className="mx-auto max-w-4xl p-8">
+    <main className="p-8">
       <h1 className="mb-1 text-xl font-semibold">Admin — All Plans</h1>
       <p className="mb-6 text-sm text-gray-500">
         Visible because your account has <code>profiles.role = &apos;admin&apos;</code> — see the
