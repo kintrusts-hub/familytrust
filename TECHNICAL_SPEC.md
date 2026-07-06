@@ -12,7 +12,7 @@ Status markers: `[OPEN]` = needs a decision, `[DECIDED]` = settled.
 - [DECIDED] **Resend** — transactional email: the annual review reminder ([[WILLS_REQUIREMENTS.md]] §9), account/auth emails, and order receipts.
 - [DECIDED] **Stripe** — payment processor backing the freemium unlock model ([[WILLS_REQUIREMENTS.md]] §13): a `plan`/`document` reaches `status = ready` for free, and a completed Stripe payment (`orders` table, §1) flips it to `finalized`.
 - [DECIDED] **Claude (Anthropic API)** — powers the plain-language "why do we ask this?" helper text in the questionnaire ([[WILLS_REQUIREMENTS.md]] §11). Scope constraint carried over from the existing UPL guardrail ([[WILLS_REQUIREMENTS.md]] §3, [[TRUSTS_REQUIREMENTS.md]] §2): responses must stay general/educational and answer only from a fixed set of approved explanations — never a personalized recommendation about the user's specific situation, and never let it touch clause selection or legal content generation directly. Not used in the document-generation pipeline itself (§2) — that stays deterministic/template-driven, since legal document content must trace back to the counsel-approved ruleset, not a model's output.
-- [DECIDED] **WeasyPrint** (self-hosted container, `render-service/`) — PDF rendering (§2). Superseded DocRaptor after verifying it directly: see §2 for what was actually confirmed, not just documented.
+- [DECIDED] **pdfkit** (in-process, `app/src/lib/templates/lastWillPdf.ts`) — PDF rendering (§2), as of 2026-07-05. Chosen over hosting WeasyPrint to keep the app on Vercel+Supabase only, with no additional deployment target/account. See §2 for the accessibility tradeoff this accepts and what it would take to reverse it.
 
 ## 1. Data Schema
 
@@ -50,7 +50,7 @@ Status markers: `[OPEN]` = needs a decision, `[DECIDED]` = settled.
 ## 2. PDF-Generation Pipeline
 
 ### Requirements this must satisfy (from §10 of both requirements docs)
-- Tagged PDF (heading structure, reading order, alt text) for screen-reader accessibility — decided as v1, not deferred.
+- Tagged PDF (heading structure, reading order, alt text) for screen-reader accessibility — originally decided as v1, not deferred; **deferred as of 2026-07-05** (see §2 render-layer note) to avoid standing up a second hosted service. Revisit before relying on this for real (non-draft) documents.
 - "Page X of Y" numbering on every page.
 - No large blank trailing space before a new Article/Section; insert "[Remainder of this page intentionally left blank]" where needed.
 - Per-page initial line (testator only) on every page except the final signature page, extended to exhibits/schedules.
@@ -70,6 +70,7 @@ Status markers: `[OPEN]` = needs a decision, `[DECIDED]` = settled.
    - Trade-off accepted knowingly: WeasyPrint needs its own hosted container (system dependencies — Pango, Cairo, GDK-PixBuf — don't fit a Node.js Vercel function), adding a deployment target not previously in the stack (§0). Deployment platform not yet chosen (Cloud Run / Fly.io / Railway are the candidates).
    - **Prince (PrinceXML)**, **PDFreactor**, and **iText 7 + pdfHTML** remain documented fallback options if WeasyPrint's accessibility output proves insufficient at scale — see prior evaluation notes preserved in git history.
    - Sources: [WeasyPrint PDF/UA support](https://doc.courtbouillon.org/weasyprint/stable/common_use_cases.html), [WeasyPrint tagged-table issue #2726](https://github.com/Kozea/WeasyPrint/issues/2726), [WeasyPrint PDF/UA issue #2482](https://github.com/Kozea/WeasyPrint/issues/2482).
+   - **[DECIDED] Deferred WeasyPrint, switched to pdfkit (2026-07-05)** — explicit tradeoff: dropped the tagged-PDF/accessibility requirement above in exchange for zero additional hosting (no new deployment target, no Docker, no third-party host/vendor beyond the existing Vercel+Supabase stack). `render-service/` (WeasyPrint container) is left in place, unused by the app, as the documented path back to accessible output — re-wire `generateDraft()` in `app/src/app/wizard/household/actions.ts` to call `renderPdf()`/`buildLastWillHtml()` (both still present in `app/src/lib/`) instead of `buildLastWillPdf()` if/when accessibility tagging becomes a hard requirement again, and pick a host for `render-service/` at that point (Cloud Run / Fly.io / Railway, per the prior evaluation). pdfkit output has no `/StructTreeRoot`/`/MarkInfo` — it is not screen-reader accessible, and per-template layout (headings, Schedule A table, signature page, footer) is hand-built and hand-maintained rather than generated from HTML/CSS.
 4. **Post-process layer** — page-count-aware footer injection (if not native to the renderer), watermark/supersede stamping as a PDF overlay pass, hash computation over final bytes for `document_versions.pdf_hash`.
 5. **Storage layer** — encrypted at rest, written to `document_versions.pdf_storage_key`, versioned per §1.
 

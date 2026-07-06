@@ -18,7 +18,7 @@ Vercel's "deploy automatically on push" behavior comes from its native GitHub Ap
 ## Supabase — project + migrations done, GitHub integration still manual
 - Project: `familytrust` (ref `dgkqlqlrgsdpgqhsiiys`, region `us-east-1`, `https://dgkqlqlrgsdpgqhsiiys.supabase.co`), created via the Supabase MCP server at $10/month per your org's plan.
 - Both migrations in `supabase/migrations/` are applied and live (verified via MCP `apply_migration`, not the CLI).
-- `app/.env.local` already has the project URL and anon/publishable key filled in (gitignored, not committed), plus the service role key and Resend SMTP wiring (see below). Still missing: `ANTHROPIC_API_KEY`, `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`, and `RENDER_SERVICE_URL`/`RENDER_SERVICE_API_KEY` (see the Render Service section below).
+- `app/.env.local` already has the project URL and anon/publishable key filled in (gitignored, not committed), plus the service role key and Resend SMTP wiring (see below). Still missing: `ANTHROPIC_API_KEY`, `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`. `RENDER_SERVICE_URL`/`RENDER_SERVICE_API_KEY` are no longer needed — see the Render Service section below.
 - For **automatic migration deploys on push** going forward (so a new file in `supabase/migrations/` auto-applies when merged to `main`, mirroring what Vercel does): Project Settings → Integrations → GitHub, connect `GTG777/familytrust`, point it at `supabase/migrations/` and the `main` branch. This requires your GitHub OAuth grant, so it's a manual step — not done yet.
 - Alternative to the dashboard integration: install the Supabase CLI locally (`npm i -g supabase`), `supabase login`, `supabase link --project-ref dgkqlqlrgsdpgqhsiiys`, then `supabase db push` whenever you add a new migration file. Useful for local dev (`supabase start`) regardless of which auto-deploy method you pick.
 
@@ -27,15 +27,17 @@ Vercel's "deploy automatically on push" behavior comes from its native GitHub Ap
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | ✅ in `app/.env.local` |
 | `NEXT_PUBLIC_SITE_URL` | ✅ set to `https://kintrusts.com` |
-| `RENDER_SERVICE_URL`, `RENDER_SERVICE_API_KEY` | ✅ set to `http://localhost:8080` for local dev (run `docker run -d -p 8080:8080 kintrusts-render-service` first — see `render-service/README.md`). **Production still needs this deployed somewhere** — Vercel can't run it (system dependencies). Not yet chosen: Cloud Run / Fly.io / Railway. |
+| `RENDER_SERVICE_URL`, `RENDER_SERVICE_API_KEY` | **Not used** — PDF generation is now done in-process with pdfkit (`app/src/lib/templates/lastWillPdf.ts`), no separate service or env vars needed. See the Render Service section below for why, and how to re-enable it. |
 | `ANTHROPIC_API_KEY` | Anthropic Console |
 | `RESEND_API_KEY`, `RESEND_FROM_ADDRESS` | ✅ sending domain `mail.kintrusts.com` verified in Resend; `RESEND_FROM_ADDRESS` set to `noreply@mail.kintrusts.com` in `app/.env.local`. `RESEND_API_KEY` itself still needs adding (it currently only lives in Supabase's SMTP settings, not in the app's own env). |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe dashboard (test mode keys to start; `stripe listen` gives a webhook secret for local dev) |
 
 Remember to also add these to Vercel's Project Settings → Environment Variables — `.env.local` only affects your local machine.
 
-## Render Service (WeasyPrint) — needs a production host
-`render-service/` replaced DocRaptor with a self-hosted WeasyPrint container (verified working — see `render-service/README.md` for what was actually tested, including the caveats). It runs locally via Docker but **has no production deployment yet** — pick one of Cloud Run / Fly.io / Railway, deploy the Dockerfile, set `RENDER_SERVICE_API_KEY` on the deployed service, and point Vercel's `RENDER_SERVICE_URL` at it.
+## Render Service (WeasyPrint) — deferred, not currently used
+`render-service/` replaced DocRaptor with a self-hosted WeasyPrint container (verified working — see `render-service/README.md` for what was actually tested, including the caveats), producing tagged/accessible (PDF/UA-1) PDFs. It needed its own hosted container (Cloud Run / Fly.io / Railway), which was ruled out as of 2026-07-05 to avoid adding a deployment target beyond Vercel+Supabase (see `TECHNICAL_SPEC.md` §2). The app now generates PDFs in-process with pdfkit instead — no accessibility tagging, no separate host.
+
+`render-service/` is left in the repo, unused, as the path back to accessible output. To re-enable it: point `app/src/app/wizard/household/actions.ts`'s `generateDraft()` at `renderPdf()`/`buildLastWillHtml()` (both still in `app/src/lib/`) instead of `buildLastWillPdf()`, then pick a host, deploy the Dockerfile, set `RENDER_SERVICE_API_KEY` on it, and set `RENDER_SERVICE_URL` in Vercel.
 
 ## Auth model: password-based, with email-link invites/recovery
 Self-serve `/sign-up` and `/sign-in` use email + password (`src/lib/auth-actions.ts`) — there is no magic-link self-serve sign-in anymore (that was the original build; it was deliberately replaced). A brand-new self-serve signup automatically gets its own household with `household_members.role = 'primary'` (see `supabase/migrations/0007_auto_household_on_signup.sql`).

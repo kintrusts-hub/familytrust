@@ -3,8 +3,7 @@
 import { randomBytes, createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
-import { buildLastWillHtml } from "@/lib/templates/lastWill";
-import { renderPdf } from "@/lib/pdf-renderer";
+import { buildLastWillPdf } from "@/lib/templates/lastWillPdf";
 
 // Saves into intake_responses per TECHNICAL_SPEC.md §1 (normalized answers
 // table for save-and-resume). Only the "testator" question in this first
@@ -84,7 +83,7 @@ export async function generateDraft(formData: FormData) {
   }
 
   const documentCode = `WIL-${randomBytes(4).toString("hex")}`;
-  const html = buildLastWillHtml({
+  const pdfBuffer = await buildLastWillPdf({
     data: {
       testatorName: testator.fullName || "[Not yet provided]",
       testatorAddress: testator.address || "[Not yet provided]",
@@ -99,8 +98,6 @@ export async function generateDraft(formData: FormData) {
     documentCode,
     isDraft: true,
   });
-
-  const pdfBuffer = await renderPdf(html);
   const pdfHash = createHash("sha256").update(pdfBuffer).digest("hex");
   const storageKey = `${user.id}/${document.id}/${documentCode}.pdf`;
 
