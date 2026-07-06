@@ -7,19 +7,6 @@ import { buildDurablePoaPdf } from "@/lib/templates/durablePoaPdf";
 
 export type ActionState = { success: boolean } | null;
 
-export const POA_POWERS = [
-  "Real property transactions",
-  "Tangible personal property transactions",
-  "Banking and other financial institution transactions",
-  "Business operating transactions",
-  "Insurance and annuity transactions",
-  "Retirement plan transactions",
-  "Tax matters",
-  "Gifts",
-  "Claims and litigation",
-  "Personal and family maintenance",
-] as const;
-
 export type PoaAnswer = {
   powers?: string[];
   effective?: "immediately" | "incapacity";

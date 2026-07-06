@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { HelperText } from "@/components/helper-text";
-import { saveAgent, savePowers, generatePoaDraft, POA_POWERS } from "./actions";
+import { saveAgent, savePowers, generatePoaDraft } from "./actions";
+import { POA_POWERS } from "./constants";
 
 export function AgentForm({
   planId,
