@@ -217,11 +217,15 @@ export async function buildLastWillPdf({
   doc.moveDown(2);
   doc.text("Testator signature: ______________________________");
   doc.moveDown(2);
-  doc.text("Witness 1 signature: ______________________________");
+  doc.text("Witness 1 — Print name: ________________________________");
+  doc.moveDown(0.5);
+  doc.text("Signature: ______________________________");
   doc.moveDown(0.5);
   doc.text("Address: ________________________________________________________________");
   doc.moveDown(2);
-  doc.text("Witness 2 signature: ______________________________");
+  doc.text("Witness 2 — Print name: ________________________________");
+  doc.moveDown(0.5);
+  doc.text("Signature: ______________________________");
   doc.moveDown(0.5);
   doc.text("Address: ________________________________________________________________");
 
