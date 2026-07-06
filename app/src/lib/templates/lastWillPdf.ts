@@ -217,9 +217,13 @@ export async function buildLastWillPdf({
   doc.moveDown(2);
   doc.text("Testator signature: ______________________________");
   doc.moveDown(2);
-  doc.text("Witness 1 signature: _____________________________ Address: ____________________");
+  doc.text("Witness 1 signature: ______________________________");
+  doc.moveDown(0.5);
+  doc.text("Address: ________________________________________________________________");
   doc.moveDown(2);
-  doc.text("Witness 2 signature: _____________________________ Address: ____________________");
+  doc.text("Witness 2 signature: ______________________________");
+  doc.moveDown(0.5);
+  doc.text("Address: ________________________________________________________________");
 
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
