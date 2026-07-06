@@ -6,6 +6,7 @@ type BequestRow = {
   id: string;
   share_type: string;
   asset_description: string;
+  share_value: string | null;
   parties: { first_name: string; last_name: string; address: string | null } | null;
 };
 
@@ -39,7 +40,7 @@ export default async function WizardBeneficiaryPage({
   const { data: bequests } = document
     ? await supabase
         .from("bequests")
-        .select("id, share_type, asset_description, parties(first_name, last_name, address)")
+        .select("id, share_type, asset_description, share_value, parties(first_name, last_name, address)")
         .eq("document_id", document.id)
     : { data: null };
 
@@ -49,11 +50,12 @@ export default async function WizardBeneficiaryPage({
 
   const residuary = bequestsTyped.find((b) => b.share_type === "residuary");
   const specificBequests = bequestsTyped
-    .filter((b) => b.share_type === "specific_item")
+    .filter((b) => b.share_type !== "residuary")
     .map((b) => ({
       id: b.id,
       assetDescription: b.asset_description,
       beneficiaryName: fullName(b.parties),
+      share: b.share_value,
     }));
 
   return (

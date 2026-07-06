@@ -71,9 +71,27 @@ export function AddBequestForm({ planId }: { planId: string }) {
         Beneficiary address
         <input name="beneficiary_address" className="field-input mt-1 w-full" />
       </label>
+      <label className="block text-sm">
+        Share of this item, in percent (leave blank to give the whole item to this beneficiary)
+        <input
+          name="share_percentage"
+          type="number"
+          min={1}
+          max={100}
+          placeholder="e.g. 50"
+          className="field-input mt-1 w-24"
+        />
+      </label>
+      <p className="text-muted text-xs">
+        To split one item between multiple people (e.g. a property 50/50 between two kids), add
+        it once per beneficiary with the same item description and each person&apos;s share.
+      </p>
       <div className="flex items-center gap-2">
         <SubmitButton pendingText="Adding…">Add bequest</SubmitButton>
-        {state?.success && <span className="text-sm text-green-700">Added.</span>}
+        {state?.success === true && <span className="text-sm text-green-700">Added.</span>}
+        {state?.success === false && (
+          <span className="text-sm text-red-700">Share must be a number between 1 and 100.</span>
+        )}
       </div>
     </form>
   );
@@ -82,7 +100,7 @@ export function AddBequestForm({ planId }: { planId: string }) {
 export function BequestList({
   bequests,
 }: {
-  bequests: { id: string; assetDescription: string; beneficiaryName: string }[];
+  bequests: { id: string; assetDescription: string; beneficiaryName: string; share: string | null }[];
 }) {
   if (!bequests.length) {
     return <p className="text-muted text-sm">No specific bequests added yet.</p>;
@@ -94,6 +112,7 @@ export function BequestList({
         <li key={b.id} className="module-panel flex items-center justify-between p-3 text-sm">
           <span>
             {b.assetDescription} → {b.beneficiaryName}
+            {b.share && <span className="text-muted"> ({b.share})</span>}
           </span>
           <form action={removeSpecificBequest}>
             <input type="hidden" name="bequest_id" value={b.id} />

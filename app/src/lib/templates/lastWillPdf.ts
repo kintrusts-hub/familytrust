@@ -21,7 +21,7 @@ export type LastWillData = {
   primaryGuardianName: string;
   alternateGuardianName: string;
   beneficiarySummary: string;
-  bequests: { assetDescription: string; beneficiary: string }[];
+  bequests: { assetDescription: string; beneficiary: string; share: string }[];
 };
 
 const MARGIN = { top: 72, bottom: 96, left: 72, right: 72 };
@@ -70,32 +70,55 @@ function drawFooter(
 
 function drawBequestsTable(
   doc: PDFKit.PDFDocument,
-  bequests: { assetDescription: string; beneficiary: string }[]
+  bequests: { assetDescription: string; beneficiary: string; share: string }[]
 ) {
   const startX = doc.page.margins.left;
   const usableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  const col1 = usableWidth * 0.55;
-  const col2 = usableWidth - col1;
-  const rowHeight = 22;
+  const col1 = usableWidth * 0.5;
+  const col2 = usableWidth * 0.3;
+  const col3 = usableWidth - col1 - col2;
+  const cellPad = 6;
+  const minRowHeight = 22;
 
-  function row(y: number, a: string, b: string, bold = false) {
+  // Row height grows to fit whichever cell wraps to the most lines (e.g. a
+  // full street address), rather than truncating with ellipsis — a will's
+  // schedule of bequests has to show the complete description.
+  function textHeight(text: string, width: number) {
+    return doc.heightOfString(text, { width: width - cellPad * 2 });
+  }
+
+  function rowHeight(a: string, b: string, c: string, bold = false) {
     doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(10);
-    doc.rect(startX, y, col1, rowHeight).stroke();
-    doc.rect(startX + col1, y, col2, rowHeight).stroke();
-    doc.text(a, startX + 6, y + 6, { width: col1 - 12, height: rowHeight - 8, ellipsis: true });
-    doc.text(b, startX + col1 + 6, y + 6, { width: col2 - 12, height: rowHeight - 8, ellipsis: true });
+    return Math.max(
+      minRowHeight,
+      textHeight(a, col1) + cellPad * 2,
+      textHeight(b, col2) + cellPad * 2,
+      textHeight(c, col3) + cellPad * 2
+    );
+  }
+
+  function row(y: number, height: number, a: string, b: string, c: string, bold = false) {
+    doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(10);
+    doc.rect(startX, y, col1, height).stroke();
+    doc.rect(startX + col1, y, col2, height).stroke();
+    doc.rect(startX + col1 + col2, y, col3, height).stroke();
+    doc.text(a, startX + cellPad, y + cellPad, { width: col1 - cellPad * 2 });
+    doc.text(b, startX + col1 + cellPad, y + cellPad, { width: col2 - cellPad * 2 });
+    doc.text(c, startX + col1 + col2 + cellPad, y + cellPad, { width: col3 - cellPad * 2 });
   }
 
   let y = doc.y + 4;
-  row(y, "Item", "Beneficiary", true);
-  y += rowHeight;
+  const headerHeight = rowHeight("Item", "Beneficiary", "Share", true);
+  row(y, headerHeight, "Item", "Beneficiary", "Share", true);
+  y += headerHeight;
   for (const b of bequests) {
-    if (y + rowHeight > doc.page.height - doc.page.margins.bottom) {
+    const height = rowHeight(b.assetDescription, b.beneficiary, b.share);
+    if (y + height > doc.page.height - doc.page.margins.bottom) {
       doc.addPage();
       y = doc.page.margins.top;
     }
-    row(y, b.assetDescription, b.beneficiary);
-    y += rowHeight;
+    row(y, height, b.assetDescription, b.beneficiary, b.share);
+    y += height;
   }
   doc.y = y + 10;
 }

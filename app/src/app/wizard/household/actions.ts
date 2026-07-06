@@ -86,19 +86,24 @@ export async function generateDraft(_prevState: ActionState, formData: FormData)
 
   const { data: bequestRows } = await supabase
     .from("bequests")
-    .select("share_type, asset_description, parties(first_name, last_name)")
+    .select("share_type, asset_description, share_value, parties(first_name, last_name)")
     .eq("document_id", document.id);
   const bequestRowsTyped = (bequestRows ?? []) as unknown as {
     share_type: string;
     asset_description: string;
+    share_value: string | null;
     parties: { first_name: string; last_name: string } | null;
   }[];
   const beneficiarySummary = fullName(
     bequestRowsTyped.find((b) => b.share_type === "residuary")?.parties ?? null
   );
   const bequests = bequestRowsTyped
-    .filter((b) => b.share_type === "specific_item")
-    .map((b) => ({ assetDescription: b.asset_description, beneficiary: fullName(b.parties) }));
+    .filter((b) => b.share_type !== "residuary")
+    .map((b) => ({
+      assetDescription: b.asset_description,
+      beneficiary: fullName(b.parties),
+      share: b.share_value || "Entire item",
+    }));
 
   // Fall back to the prototype's IL defaults if the counsel-approved ruleset
   // (TECHNICAL_SPEC.md §3) hasn't been seeded for this state yet.

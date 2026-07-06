@@ -5,6 +5,7 @@ import { verifySession } from "@/lib/dal";
 
 const RESIDUARY_SHARE_TYPE = "residuary";
 const SPECIFIC_ITEM_SHARE_TYPE = "specific_item";
+const PERCENTAGE_SHARE_TYPE = "percentage";
 
 export type ActionState = { success: boolean } | null;
 
@@ -96,6 +97,9 @@ export async function saveResiduaryBeneficiary(
   return { success: true };
 }
 
+// A percentage share lets the same asset be split across multiple bequest
+// rows (e.g. a property left 50/50 to two children) — add one row per
+// beneficiary with their own percentage, all sharing the same item text.
 export async function addSpecificBequest(
   _prevState: ActionState,
   formData: FormData
@@ -105,7 +109,19 @@ export async function addSpecificBequest(
   const assetDescription = String(formData.get("asset_description") || "");
   const fullName = String(formData.get("beneficiary_name") || "");
   const address = String(formData.get("beneficiary_address") || "");
+  const sharePercentageRaw = String(formData.get("share_percentage") || "").trim();
   if (!assetDescription || !fullName) return { success: false };
+
+  let shareType: string = SPECIFIC_ITEM_SHARE_TYPE;
+  let shareValue: string | null = null;
+  if (sharePercentageRaw) {
+    const percentage = Number(sharePercentageRaw);
+    if (!Number.isFinite(percentage) || percentage <= 0 || percentage > 100) {
+      return { success: false };
+    }
+    shareType = PERCENTAGE_SHARE_TYPE;
+    shareValue = `${percentage}%`;
+  }
 
   const documentId = await getLastWillDocumentId(supabase, planId);
   const partyId = await upsertBeneficiaryParty(supabase, user.id, null, fullName, address);
@@ -114,7 +130,8 @@ export async function addSpecificBequest(
     document_id: documentId,
     party_id: partyId,
     asset_description: assetDescription,
-    share_type: SPECIFIC_ITEM_SHARE_TYPE,
+    share_type: shareType,
+    share_value: shareValue,
   });
   if (error) throw new Error(error.message);
 
@@ -128,11 +145,12 @@ export async function removeSpecificBequest(formData: FormData): Promise<void> {
 
   // RLS ("owner manages bequests on own documents") scopes this to the
   // caller's own documents, so no separate ownership check is needed here.
+  // Excludes the residuary row, which is managed by saveResiduaryBeneficiary.
   const { error } = await supabase
     .from("bequests")
     .delete()
     .eq("id", bequestId)
-    .eq("share_type", SPECIFIC_ITEM_SHARE_TYPE);
+    .neq("share_type", RESIDUARY_SHARE_TYPE);
   if (error) throw new Error(error.message);
 
   revalidatePath("/wizard/beneficiary");
