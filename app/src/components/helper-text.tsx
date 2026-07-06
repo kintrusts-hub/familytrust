@@ -1,39 +1,26 @@
-"use client";
+import { HELPER_TEXT } from "@/lib/helper-text-content";
 
-import { useState } from "react";
-
-// Claude-powered "why do we ask this?" helper (TECHNICAL_SPEC.md §0).
-// Fetches on demand rather than on every render, since it's an LLM call.
+// Hover/focus tooltip for static field explanations (helper-text-content.ts).
+// No client state or network call needed — the text is fixed per questionKey.
 export function HelperText({ questionKey }: { questionKey: string }) {
-  const [text, setText] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  async function load() {
-    if (text) {
-      setText(null); // toggle closed
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/helper-text?q=${encodeURIComponent(questionKey)}`);
-      const data = await res.json();
-      setText(data.text ?? "No explanation available.");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const text = HELPER_TEXT[questionKey];
+  if (!text) return null;
 
   return (
-    <div className="mt-1">
-      <button
-        type="button"
-        onClick={load}
-        className="text-xs text-blue-600 underline"
-        disabled={loading}
+    <span className="group relative ml-1 inline-block align-middle">
+      <span
+        tabIndex={0}
+        className="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-gray-400 text-[10px] leading-none text-gray-500"
+        aria-label="Why do we ask this?"
       >
-        {loading ? "Loading…" : text ? "Hide explanation" : "Why do we ask this?"}
-      </button>
-      {text && <p className="mt-1 rounded bg-gray-50 p-2 text-xs text-gray-700">{text}</p>}
-    </div>
+        ?
+      </span>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute left-0 top-full z-10 mt-1 hidden w-64 rounded bg-gray-800 p-2 text-xs leading-snug text-white group-hover:block group-focus-within:block"
+      >
+        {text}
+      </span>
+    </span>
   );
 }

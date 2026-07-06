@@ -1,0 +1,19 @@
+// Static, reviewed field explanations shown on hover (components/helper-text.tsx).
+// Previously generated live per-request via Claude (see git history) — moved to
+// static text since the prompt never varied per user (no personalization, ever),
+// so live generation only added cost, latency, and an Anthropic-API dependency
+// for content that's identical every time. Review/edit this text directly rather
+// than regenerating it; keep it general and non-personalized (UPL guardrail,
+// TECHNICAL_SPEC.md §0 / WILLS_REQUIREMENTS.md §3) if it's ever changed.
+export const HELPER_TEXT: Record<string, string> = {
+  testator_full_name:
+    "A will asks for your full legal name and current address to clearly identify who is making the will and to avoid confusion with others who might have a similar name. This helps ensure the document is legally recognized as belonging to you and can be properly enforced after your death. It also creates a record tying the document to a specific point in time and place.",
+  testator_address:
+    "A will typically includes the maker's current address to clearly identify who is making the will and to help establish which state's or jurisdiction's laws apply to it. It also helps courts and family members confirm the document belongs to the correct person, especially if there are others with similar names. This isn't legal advice—just a general explanation of why that field commonly appears.",
+  executor_selection:
+    "An executor is the person responsible for managing your estate after you pass away — this includes filing paperwork with the court, paying any debts or taxes, and distributing your remaining assets to beneficiaries according to your will. When choosing one, people commonly consider trustworthiness, organizational skills, and willingness to take on the role, since it can involve significant time and responsibility. It's also wise to pick someone who lives reasonably nearby and to name a backup in case your first choice is unable or unwilling to serve.",
+  executor_alternate:
+    "A will names an alternate executor in case the primary executor is unable or unwilling to serve when the time comes — for example, if they've passed away, become incapacitated, or simply decline the role. Having a backup named ensures the estate can still be administered smoothly without needing court intervention to appoint someone new. It's a simple way to keep your wishes on track even if circumstances change.",
+  executor_address:
+    "An executor address is requested because courts, financial institutions, and other parties need a reliable way to contact the person responsible for administering the estate. It also helps establish the executor's identity and residency, which can matter for legal purposes in some jurisdictions. Keeping this information current ensures the probate process can move forward smoothly without delays in locating the executor.",
+};

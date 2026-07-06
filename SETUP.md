@@ -18,7 +18,7 @@ Vercel's "deploy automatically on push" behavior comes from its native GitHub Ap
 ## Supabase — project + migrations done, GitHub integration still manual
 - Project: `familytrust` (ref `dgkqlqlrgsdpgqhsiiys`, region `us-east-1`, `https://dgkqlqlrgsdpgqhsiiys.supabase.co`), created via the Supabase MCP server at $10/month per your org's plan.
 - Both migrations in `supabase/migrations/` are applied and live (verified via MCP `apply_migration`, not the CLI).
-- `app/.env.local` already has the project URL and anon/publishable key filled in (gitignored, not committed), plus the service role key and Resend SMTP wiring (see below). Still missing: `ANTHROPIC_API_KEY`, `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`. `RENDER_SERVICE_URL`/`RENDER_SERVICE_API_KEY` are no longer needed — see the Render Service section below.
+- `app/.env.local` already has the project URL and anon/publishable key filled in (gitignored, not committed), plus the service role key and Resend SMTP wiring (see below). Still missing: `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`. `RENDER_SERVICE_URL`/`RENDER_SERVICE_API_KEY` and `ANTHROPIC_API_KEY` are no longer needed — see the Render Service section below and TECHNICAL_SPEC.md §0.
 - For **automatic migration deploys on push** going forward (so a new file in `supabase/migrations/` auto-applies when merged to `main`, mirroring what Vercel does): Project Settings → Integrations → GitHub, connect `GTG777/familytrust`, point it at `supabase/migrations/` and the `main` branch. This requires your GitHub OAuth grant, so it's a manual step — not done yet.
 - Alternative to the dashboard integration: install the Supabase CLI locally (`npm i -g supabase`), `supabase login`, `supabase link --project-ref dgkqlqlrgsdpgqhsiiys`, then `supabase db push` whenever you add a new migration file. Useful for local dev (`supabase start`) regardless of which auto-deploy method you pick.
 
@@ -28,7 +28,7 @@ Vercel's "deploy automatically on push" behavior comes from its native GitHub Ap
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | ✅ in `app/.env.local` |
 | `NEXT_PUBLIC_SITE_URL` | ✅ set to `https://kintrusts.com` |
 | `RENDER_SERVICE_URL`, `RENDER_SERVICE_API_KEY` | **Not used** — PDF generation is now done in-process with pdfkit (`app/src/lib/templates/lastWillPdf.ts`), no separate service or env vars needed. See the Render Service section below for why, and how to re-enable it. |
-| `ANTHROPIC_API_KEY` | Anthropic Console |
+| `ANTHROPIC_API_KEY` | **Not used** — field "why do we ask this?" tooltips are static text (`app/src/lib/helper-text-content.ts`) instead of live Claude calls, since the prompt never varied per user. See TECHNICAL_SPEC.md §0. |
 | `RESEND_API_KEY`, `RESEND_FROM_ADDRESS` | ✅ sending domain `mail.kintrusts.com` verified in Resend; `RESEND_FROM_ADDRESS` set to `noreply@mail.kintrusts.com` in `app/.env.local`. `RESEND_API_KEY` itself still needs adding (it currently only lives in Supabase's SMTP settings, not in the app's own env). |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe dashboard (test mode keys to start; `stripe listen` gives a webhook secret for local dev) |
 

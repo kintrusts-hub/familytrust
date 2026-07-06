@@ -73,6 +73,7 @@ export default async function WizardHouseholdPage({
         <input type="hidden" name="plan_id" value={planId} />
         <label className="block text-sm">
           Full legal name
+          <HelperText questionKey="testator_full_name" />
           <input
             name="full_name"
             defaultValue={testator.fullName ?? ""}
@@ -80,10 +81,10 @@ export default async function WizardHouseholdPage({
             className="mt-1 w-full rounded border px-3 py-2"
           />
         </label>
-        <HelperText questionKey="testator_full_name" />
 
         <label className="block text-sm">
           Address
+          <HelperText questionKey="testator_address" />
           <input
             name="address"
             defaultValue={testator.address ?? ""}
@@ -91,7 +92,6 @@ export default async function WizardHouseholdPage({
             className="mt-1 w-full rounded border px-3 py-2"
           />
         </label>
-        <HelperText questionKey="testator_address" />
 
         <button type="submit" className="rounded bg-black px-3 py-2 text-white">
           Save

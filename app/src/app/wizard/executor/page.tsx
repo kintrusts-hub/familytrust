@@ -68,6 +68,7 @@ export default async function WizardExecutorPage({
         <h2 className="text-sm font-semibold">Primary executor</h2>
         <label className="block text-sm">
           Full legal name
+          <HelperText questionKey="executor_selection" />
           <input
             name="primary_name"
             defaultValue={fullName(primary)}
@@ -75,27 +76,26 @@ export default async function WizardExecutorPage({
             className="mt-1 w-full rounded border px-3 py-2"
           />
         </label>
-        <HelperText questionKey="executor_selection" />
         <label className="block text-sm">
           Address
+          <HelperText questionKey="executor_address" />
           <input
             name="primary_address"
             defaultValue={primary?.address ?? ""}
             className="mt-1 w-full rounded border px-3 py-2"
           />
         </label>
-        <HelperText questionKey="executor_address" />
 
         <h2 className="mt-4 text-sm font-semibold">Alternate executor (optional)</h2>
         <label className="block text-sm">
           Full legal name
+          <HelperText questionKey="executor_alternate" />
           <input
             name="alternate_name"
             defaultValue={fullName(alternate)}
             className="mt-1 w-full rounded border px-3 py-2"
           />
         </label>
-        <HelperText questionKey="executor_alternate" />
         <label className="block text-sm">
           Address
           <input
