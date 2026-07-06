@@ -36,7 +36,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto grid w-full max-w-5xl gap-4 px-8 pb-16 sm:grid-cols-3">
+      <section className="grid w-full gap-4 px-8 pb-16 sm:grid-cols-3">
         {VALUE_PROPS.map((item) => (
           <div key={item.title} className="module-panel p-5">
             <h2 className="brand-heading mb-2 text-lg font-semibold">{item.title}</h2>

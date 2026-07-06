@@ -36,11 +36,17 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">
+      <body className="flex min-h-full flex-col items-center">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <Header />
-          <div className="flex flex-1 flex-col">{children}</div>
-          <Footer />
+          {/* One shared bordered shell, same max-width on every page (public and
+              private) — individual pages/components no longer set their own
+              mx-auto max-w-* on Header/Footer, so the frame can't drift out of
+              sync between pages. */}
+          <div className="module-panel flex min-h-screen w-full max-w-5xl flex-col overflow-hidden">
+            <Header />
+            <div className="flex flex-1 flex-col">{children}</div>
+            <Footer />
+          </div>
         </ThemeProvider>
       </body>
     </html>

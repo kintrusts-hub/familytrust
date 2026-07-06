@@ -24,7 +24,7 @@ export async function Header() {
 
   return (
     <header style={{ borderBottom: "1px solid var(--color-border)" }}>
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+      <div className="flex items-center justify-between px-6 py-4">
         <Link href="/" className="brand-heading text-xl font-semibold">
           Kintrusts
         </Link>
