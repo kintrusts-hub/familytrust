@@ -209,7 +209,13 @@ export async function buildLastWillPdf({
   );
 
   doc.moveDown(2);
-  doc.text("Testator signature: ______________________________ Date: ____________");
+  doc.text(
+    `IN WITNESS WHEREOF, I, ${data.testatorName}, have hereunto set my hand and subscribed my ` +
+      `name to this Last Will and Testament, this ____ day of ________________, 20____.`
+  );
+
+  doc.moveDown(2);
+  doc.text("Testator signature: ______________________________");
   doc.moveDown(2);
   doc.text("Witness 1 signature: _____________________________ Address: ____________________");
   doc.moveDown(2);
