@@ -1,6 +1,5 @@
 import { verifySession } from "@/lib/dal";
 import { startPlan } from "./actions";
-import { inviteHouseholdMember } from "@/lib/invite-actions";
 
 // Document types with their own single-page wizard (as opposed to last_will,
 // which spans the multi-step /wizard/household chain and keeps its own
@@ -28,19 +27,6 @@ export default async function DashboardPage() {
     .select("id, plan_type, state_of_execution, status, documents(id, document_type, status)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
-
-  const { data: membership } = await supabase
-    .from("household_members")
-    .select("household_id, role")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  const { count: householdSize } = membership
-    ? await supabase
-        .from("household_members")
-        .select("user_id", { count: "exact", head: true })
-        .eq("household_id", membership.household_id)
-    : { count: null };
 
   return (
     <main className="space-y-4 p-8">
@@ -103,25 +89,14 @@ export default async function DashboardPage() {
         </div>
       ))}
 
-      <div className="module-panel p-4">
-        <h2 className="brand-heading mb-1 font-medium">Household</h2>
-        <p className="text-muted mb-3 text-sm">
-          {membership
-            ? `You're the ${membership.role} of a household with ${householdSize ?? 1} member(s).`
-            : "You're not linked to a household yet — inviting someone below creates one."}
-        </p>
-        <form action={inviteHouseholdMember} className="flex gap-2">
-          <input
-            type="email"
-            name="email"
-            required
-            placeholder="spouse@example.com"
-            className="field-input flex-1 text-sm"
-          />
-          <button type="submit" className="btn-primary text-sm">
-            Invite
-          </button>
-        </form>
+      <div className="module-panel flex items-center justify-between p-4">
+        <div>
+          <h2 className="brand-heading mb-1 font-medium">Household</h2>
+          <p className="text-muted text-sm">Manage your household and invite a spouse from Settings.</p>
+        </div>
+        <a href="/settings" className="btn-secondary text-sm whitespace-nowrap">
+          Go to Settings →
+        </a>
       </div>
     </main>
   );
