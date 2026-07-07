@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
@@ -12,11 +12,6 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const playfairDisplay = Playfair_Display({
-  variable: "--font-display",
   subsets: ["latin"],
 });
 
@@ -34,15 +29,19 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col items-center">
+      <body className="flex min-h-dvh flex-col items-center px-3 py-6 sm:px-6 sm:py-10">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {/* One shared bordered shell, same max-width on every page (public and
               private) — individual pages/components no longer set their own
               mx-auto max-w-* on Header/Footer, so the frame can't drift out of
-              sync between pages. */}
-          <div className="module-panel flex min-h-screen w-full max-w-5xl flex-col overflow-hidden">
+              sync between pages. app-shell adds the elevated drop shadow that
+              lifts it off the gradient backdrop set on body (globals.css).
+              flex-1 (not min-h-screen) so the shell fills the space left
+              inside body's own padding instead of demanding a full extra
+              viewport height on top of it. */}
+          <div className="module-panel app-shell flex w-full max-w-5xl flex-1 flex-col overflow-hidden">
             <Header />
             <div className="flex flex-1 flex-col">{children}</div>
             <Footer />

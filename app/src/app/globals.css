@@ -1,30 +1,34 @@
 @import "tailwindcss";
 
-/* Two named themes (README concept: "Executive Suite" dark / "Classic
-   Registry" light) — toggled by next-themes via a `dark` class on <html>,
-   not OS preference, since the mockup calls for a user-facing switch. */
+/* "Continuum" theme — steel-navy on cool paper (light) / sky-blue on deep
+   navy (dark), replacing the earlier "Classic Registry"/"Executive Suite"
+   parchment-and-brass identity. Toggled by next-themes via a `dark` class
+   on <html>, not OS preference, since the product calls for a user-facing
+   switch (see ThemeToggle). */
 :root {
-  --background: #f4efe3; /* soft, muted cream paper */
-  --background-elevated: #faf7f0; /* light linen module */
-  --foreground: #1f2a44; /* classic navy ink */
-  --foreground-muted: #5b6478;
-  --accent: #1f2a44; /* navy */
-  --accent-contrast: #f4efe3;
-  --accent-secondary: #8a5a35; /* warm leather brown */
-  --border: #d9cdb2; /* aged-paper edge */
-  --border-strong: #b9a97e;
+  --background: #eef2f7; /* pale, cool blue-grey paper */
+  --background-elevated: #ffffff;
+  --foreground: #131c2b; /* deep ink navy */
+  --foreground-muted: #55697f;
+  --accent: #1d4a73; /* steel navy */
+  --accent-contrast: #ffffff;
+  --accent-secondary: #2f6c9e; /* brighter blue — hover/secondary */
+  --border: #d7e2ec;
+  --border-strong: #a9c2da;
+  --thread: #6fa3c9; /* sparing decorative accent (dots, dividers) */
 }
 
 .dark {
-  --background: #1b1d21; /* deep, solid charcoal */
-  --background-elevated: #24262b; /* solid grey module */
-  --foreground: #f0ece0; /* off-white / warm beige */
-  --foreground-muted: #b7ae9c;
-  --accent: #b08d57; /* antique brass */
-  --accent-contrast: #1b1d21;
-  --accent-secondary: #b08d57;
-  --border: #4a4033; /* muted brass trim */
-  --border-strong: #7a6a45;
+  --background: #0c141f;
+  --background-elevated: #131f2e;
+  --foreground: #e7edf5;
+  --foreground-muted: #9fb3c7;
+  --accent: #74acdc; /* brightened for contrast on dark ground */
+  --accent-contrast: #0c141f;
+  --accent-secondary: #9cc7e8;
+  --border: #22344a;
+  --border-strong: #345070;
+  --thread: #4a7fa8;
 }
 
 @theme inline {
@@ -37,14 +41,24 @@
   --color-accent-secondary: var(--accent-secondary);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-thread: var(--thread);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-serif: var(--font-display);
+  /* System serif stack, not a loaded webfont — matches the approved
+     "Continuum" mockup, which deliberately used Charter/Georgia instead of
+     the earlier design's Playfair Display. */
+  --font-serif: Charter, "Iowan Old Style", Georgia, serif;
 }
 
+/* Soft diagonal gradient backdrop behind the bordered app shell (see
+   .app-shell below) — gives the shell something to visibly lift off of,
+   rather than sitting flush against a flat background. */
 body {
-  background: var(--background);
+  background: linear-gradient(160deg, #dbe7f2 0%, #eef2f7 32%, #f8fafc 62%, #dde8f3 100%);
   color: var(--foreground);
+}
+.dark body {
+  background: linear-gradient(160deg, #050910 0%, #0c141f 38%, #0f1a28 65%, #081019 100%);
 }
 
 /* Shared "institutional" component patterns — reused across the homepage,
@@ -58,40 +72,67 @@ body {
   .module-panel {
     background: var(--color-background-elevated);
     border: 1px solid var(--color-border);
-    border-radius: 0.25rem;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(15, 41, 71, 0.05);
+  }
+  .dark .module-panel {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+
+  /* The one shared page shell (layout.tsx) — visibly elevated off the body
+     gradient, unlike the smaller ambient shadow every other .module-panel
+     card gets. Combined selector (not a bare class) so it reliably wins
+     over .module-panel's own border-radius regardless of source order. */
+  .app-shell.module-panel {
+    border-radius: 1.25rem;
+    box-shadow:
+      0 30px 70px -30px rgba(15, 41, 71, 0.28),
+      0 4px 14px rgba(15, 41, 71, 0.07);
+  }
+  .dark .app-shell.module-panel {
+    box-shadow:
+      0 30px 70px -30px rgba(0, 0, 0, 0.6),
+      0 4px 14px rgba(0, 0, 0, 0.3);
   }
 
   .btn-primary {
     background: var(--color-accent);
     color: var(--color-accent-contrast);
-    border-radius: 0.2rem;
-    padding: 0.625rem 1.25rem;
-    font-weight: 500;
-    transition: opacity 0.15s ease;
+    border-radius: 0.625rem;
+    padding: 0.65rem 1.35rem;
+    font-weight: 600;
+    transition:
+      background 0.15s ease,
+      transform 0.15s ease,
+      opacity 0.15s ease;
   }
   .btn-primary:hover {
-    opacity: 0.88;
+    background: var(--color-accent-secondary);
+    transform: translateY(-1px);
   }
   .btn-primary:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+    transform: none;
   }
 
   .btn-secondary {
     border: 1px solid var(--color-border-strong);
     color: var(--color-foreground);
-    border-radius: 0.2rem;
-    padding: 0.625rem 1.25rem;
+    border-radius: 0.625rem;
+    padding: 0.65rem 1.35rem;
+    transition: border-color 0.15s ease;
   }
   .btn-secondary:hover {
     border-color: var(--color-accent-secondary);
+    color: var(--color-accent-secondary);
   }
 
   .field-input {
-    background: var(--color-background);
+    background: var(--color-background-elevated);
     border: 1px solid var(--color-border);
     color: var(--color-foreground);
-    border-radius: 0.2rem;
+    border-radius: 0.5rem;
     padding: 0.5rem 0.75rem;
   }
   .field-input:focus {
