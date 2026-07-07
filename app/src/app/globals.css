@@ -102,8 +102,13 @@ body {
   /* The one shared page shell (layout.tsx) — visibly elevated off the body
      gradient, unlike the smaller ambient shadow every other .module-panel
      card gets. Combined selector (not a bare class) so it reliably wins
-     over .module-panel's own border-radius regardless of source order. */
+     over .module-panel's own rules regardless of source order. Background
+     is the tinted --background (not --background-elevated) specifically so
+     that cards *inside* the shell — which use plain .module-panel and so
+     keep the white --background-elevated — visibly contrast against it,
+     instead of shell and card silently matching. */
   .app-shell.module-panel {
+    background: var(--color-background);
     border-radius: 1.25rem;
     box-shadow:
       0 40px 90px -28px rgba(15, 41, 71, 0.35),
