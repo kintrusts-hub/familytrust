@@ -30,17 +30,13 @@ export async function buildCertificateOfTrustPdf({
     doc.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
-  doc.font("Helvetica").fontSize(9).fillColor("#b00000");
-  doc.text("SAMPLE CONTENT — pipeline-validation only, not legally reviewed.");
-  doc.moveDown(1);
-
-  doc.fillColor("black").font("Times-Bold").fontSize(14);
+  doc.font("Times-Bold").fontSize(14);
   doc.text(`Certificate of Trust for ${data.trustName}`, { align: "center" });
   doc.moveDown(1);
 
   doc.font("Times-Roman").fontSize(12).lineGap(4);
   doc.text(
-    `[SAMPLE] The undersigned certifies the following regarding the trust known as ` +
+    `The undersigned certifies the following regarding the trust known as ` +
       `${data.trustName} (the "Trust"), a resident of the State of ${data.stateOfExecution}:`
   );
 
@@ -49,25 +45,26 @@ export async function buildCertificateOfTrustPdf({
     doc.text(`${n}. ${text}`);
   }
 
-  numbered(1, `[SAMPLE] The Trust was established by ${data.grantorName} as Grantor.`);
+  numbered(1, `The Trust was established by ${data.grantorName} as Grantor.`);
   numbered(
     2,
-    "[SAMPLE] The Trust is currently revocable and may be amended or revoked by the Grantor " +
+    "The Trust is currently revocable and may be amended or revoked by the Grantor " +
       "at any time during the Grantor's lifetime."
   );
-  numbered(3, `[SAMPLE] The currently acting Trustee is: ${data.trusteeName}.`);
+  numbered(3, `The currently acting Trustee is: ${data.trusteeName}.`);
   numbered(
     4,
-    "[SAMPLE] The Trustee has full power to buy, sell, mortgage, lease, and manage real and " +
+    "The Trustee has full power to buy, sell, mortgage, lease, and manage real and " +
       "personal property held in the Trust; to open, maintain, and close bank and brokerage " +
       "accounts in the name of the Trust; and to execute any instrument necessary to accomplish " +
       "the foregoing."
   );
   numbered(
     5,
-    "[SAMPLE — requirements vary by state] This Certificate is provided in lieu of a complete " +
-      "copy of the Trust instrument, and may be relied upon by any third party dealing with the " +
-      "Trustee, without disclosing the Trust's full dispositive terms."
+    "This Certificate is provided in lieu of a complete copy of the Trust instrument, and may " +
+      "be relied upon by any third party dealing with the Trustee, without disclosing the " +
+      "Trust's full dispositive terms. Requirements for what a certificate of trust must " +
+      "contain vary by state."
   );
 
   doc.moveDown(2);

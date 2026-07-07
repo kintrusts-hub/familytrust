@@ -31,17 +31,13 @@ export async function buildHipaaPdf({
     doc.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
-  doc.font("Helvetica").fontSize(9).fillColor("#b00000");
-  doc.text("SAMPLE CONTENT — pipeline-validation only, not legally reviewed.");
-  doc.moveDown(1);
-
-  doc.fillColor("black").font("Times-Bold").fontSize(14);
+  doc.font("Times-Bold").fontSize(14);
   doc.text(`HIPAA Authorization of ${data.patientName}`, { align: "center" });
   doc.moveDown(1);
 
   doc.font("Times-Roman").fontSize(12).lineGap(4);
   doc.text(
-    `[SAMPLE] I, ${data.patientName}, residing at ${data.patientAddress}, a resident of the State ` +
+    `I, ${data.patientName}, residing at ${data.patientAddress}, a resident of the State ` +
       `of ${data.stateOfExecution}, authorize the individual(s) named below to receive, inspect, ` +
       `and obtain copies of my protected health information, as defined under the Health Insurance ` +
       `Portability and Accountability Act (HIPAA, 45 CFR Parts 160 and 164), from any physician, ` +
@@ -62,12 +58,12 @@ export async function buildHipaaPdf({
       doc.text(`•  ${label}`, { indent: 12 });
     }
   } else {
-    doc.text("[SAMPLE] No individuals have been named yet.");
+    doc.text("No individuals have been named yet.");
   }
 
   heading("Scope");
   doc.text(
-    "[SAMPLE] This authorization applies to my complete medical record, including records related " +
+    "This authorization applies to my complete medical record, including records related " +
       "to physical and mental health treatment, unless I have specified otherwise in writing. This " +
       "authorization remains in effect until I revoke it in writing."
   );

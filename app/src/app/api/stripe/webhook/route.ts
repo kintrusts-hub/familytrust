@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import { generateLastWillDocument } from "@/lib/generation/lastWill";
+import { generateDurablePoaDocument } from "@/lib/generation/durablePoa";
+import { generateHipaaDocument } from "@/lib/generation/hipaa";
+import { generateHealthcarePoaDocument } from "@/lib/generation/healthcarePoa";
+import { generateAdvanceDirectiveDocument } from "@/lib/generation/advanceDirective";
+import { generateTrustBundleDocuments } from "@/lib/generation/trustBundle";
 
 // No user session exists in a webhook request, so this uses the service-role
 // client (bypasses RLS) rather than verifySession()/the cookie-bound client.
@@ -30,11 +36,31 @@ export async function POST(request: Request) {
         .from("orders")
         .update({ status: "paid", paid_at: new Date().toISOString() })
         .eq("id", orderId);
-      // NOTE: this only flips plan status. Regenerating the final,
-      // watermark-free document_versions row (isDraft: false) still needs to
-      // happen here once the full questionnaire (executor/guardian/
-      // beneficiary steps) exists — placeholder for now, tracked as a
-      // follow-on to this vertical slice.
+
+      const { data: plan } = await supabase
+        .from("plans")
+        .select("id, plan_type, user_id")
+        .eq("id", planId)
+        .single();
+
+      // Regenerate this plan's documents with isDraft: false — same
+      // data-gathering/PDF-build code as the free preview (see
+      // lib/generation/*.ts), just without the "DRAFT" watermark. This is
+      // what actually delivers on WILLS_REQUIREMENTS.md §13's "pay once to
+      // unlock the final, watermark-free documents."
+      if (plan) {
+        const genArgs = { planId, userId: plan.user_id, isDraft: false };
+        if (plan.plan_type === "trusts_bundle") {
+          await generateTrustBundleDocuments(supabase, genArgs);
+        } else {
+          await generateLastWillDocument(supabase, genArgs);
+          await generateDurablePoaDocument(supabase, genArgs);
+          await generateHipaaDocument(supabase, genArgs);
+          await generateHealthcarePoaDocument(supabase, genArgs);
+          await generateAdvanceDirectiveDocument(supabase, genArgs);
+        }
+      }
+
       await supabase.from("plans").update({ status: "finalized" }).eq("id", planId);
     }
   }

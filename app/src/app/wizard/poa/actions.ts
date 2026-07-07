@@ -1,9 +1,8 @@
 "use server";
 
-import { randomBytes, createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
-import { buildDurablePoaPdf } from "@/lib/templates/durablePoaPdf";
+import { generateDurablePoaDocument } from "@/lib/generation/durablePoa";
 
 export type ActionState = { success: boolean } | null;
 
@@ -118,98 +117,7 @@ export async function generatePoaDraft(_prevState: ActionState, formData: FormDa
   const { user, supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
 
-  const { data: plan, error: planError } = await supabase
-    .from("plans")
-    .select("id, state_of_execution")
-    .eq("id", planId)
-    .single();
-  if (planError || !plan) throw new Error(planError?.message ?? "Plan not found");
-
-  const { data: document, error: documentError } = await supabase
-    .from("documents")
-    .select("id")
-    .eq("plan_id", planId)
-    .eq("document_type", "durable_poa")
-    .single();
-  if (documentError || !document) throw new Error(documentError?.message ?? "Document not found");
-
-  const { data: testatorResponse } = await supabase
-    .from("intake_responses")
-    .select("answer")
-    .eq("plan_id", planId)
-    .eq("question_key", "testator")
-    .maybeSingle();
-  const testator = (testatorResponse?.answer as { fullName?: string; address?: string }) ?? {};
-
-  const { data: partyRoles } = await supabase
-    .from("document_party_roles")
-    .select("role, parties(first_name, last_name)")
-    .eq("document_id", document.id)
-    .in("role", [PRIMARY_ROLE, ALTERNATE_ROLE]);
-  const partyRolesTyped = (partyRoles ?? []) as unknown as {
-    role: string;
-    parties: { first_name: string; last_name: string } | null;
-  }[];
-  const fullName = (p: { first_name: string; last_name: string } | null) =>
-    p ? `${p.first_name} ${p.last_name}`.trim() : "";
-  const byRole = (role: string) => fullName(partyRolesTyped.find((r) => r.role === role)?.parties ?? null);
-  const primaryAgentName = byRole(PRIMARY_ROLE);
-  const alternateAgentName = byRole(ALTERNATE_ROLE);
-
-  const { data: poaResponse } = await supabase
-    .from("intake_responses")
-    .select("answer")
-    .eq("plan_id", planId)
-    .eq("question_key", "poa")
-    .maybeSingle();
-  const poaAnswer = (poaResponse?.answer as PoaAnswer) ?? {};
-  const powers = poaAnswer.powers ?? [];
-  const durabilityStatement =
-    poaAnswer.effective === "incapacity"
-      ? "This power of attorney shall become effective only upon my incapacity, as determined in " +
-        "the manner set forth by applicable law."
-      : "This power of attorney shall become effective immediately upon execution and shall not " +
-        "be affected by my subsequent disability or incapacity.";
-
-  const documentCode = `POA-${randomBytes(4).toString("hex")}`;
-  const pdfBuffer = await buildDurablePoaPdf({
-    data: {
-      principalName: testator.fullName || "[Not yet provided]",
-      principalAddress: testator.address || "[Not yet provided]",
-      stateOfExecution: plan.state_of_execution,
-      primaryAgentName: primaryAgentName || "[none named yet]",
-      alternateAgentName: alternateAgentName || "[none named yet]",
-      powers,
-      durabilityStatement,
-    },
-    documentCode,
-    isDraft: true,
-  });
-  const pdfHash = createHash("sha256").update(pdfBuffer).digest("hex");
-  const storageKey = `${user.id}/${document.id}/${documentCode}.pdf`;
-
-  const { error: uploadError } = await supabase.storage
-    .from("documents")
-    .upload(storageKey, pdfBuffer, { contentType: "application/pdf", upsert: true });
-  if (uploadError) throw new Error(uploadError.message);
-
-  const { count } = await supabase
-    .from("document_versions")
-    .select("id", { count: "exact", head: true })
-    .eq("document_id", document.id);
-
-  const { error: versionError } = await supabase.from("document_versions").insert({
-    document_id: document.id,
-    version_number: (count ?? 0) + 1,
-    status: "draft",
-    pdf_storage_key: storageKey,
-    pdf_hash: pdfHash,
-    answer_snapshot: { testator, primaryAgentName, alternateAgentName, poaAnswer },
-    document_code: documentCode,
-  });
-  if (versionError) throw new Error(versionError.message);
-
-  await supabase.from("documents").update({ status: "ready" }).eq("id", document.id);
+  await generateDurablePoaDocument(supabase, { planId, userId: user.id, isDraft: true });
 
   revalidatePath("/wizard/poa");
   revalidatePath("/dashboard");

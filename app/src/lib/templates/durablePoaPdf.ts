@@ -28,17 +28,13 @@ export async function buildDurablePoaPdf({
     doc.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
-  doc.font("Helvetica").fontSize(9).fillColor("#b00000");
-  doc.text("SAMPLE CONTENT — pipeline-validation only, not legally reviewed.");
-  doc.moveDown(1);
-
-  doc.fillColor("black").font("Times-Bold").fontSize(14);
+  doc.font("Times-Bold").fontSize(14);
   doc.text(`Durable Power of Attorney of ${data.principalName}`, { align: "center" });
   doc.moveDown(1);
 
   doc.font("Times-Roman").fontSize(12).lineGap(4);
   doc.text(
-    `[SAMPLE] I, ${data.principalName}, residing at ${data.principalAddress}, a resident of the ` +
+    `I, ${data.principalName}, residing at ${data.principalAddress}, a resident of the ` +
       `State of ${data.stateOfExecution}, being of sound mind, hereby appoint the agent(s) named ` +
       `below to act on my behalf as set forth in this Durable Power of Attorney.`
   );
@@ -52,24 +48,24 @@ export async function buildDurablePoaPdf({
 
   heading("Article I — Appointment of Agent");
   doc.text(
-    `[SAMPLE] I appoint ${data.primaryAgentName} to serve as my Agent (attorney-in-fact). If ` +
+    `I appoint ${data.primaryAgentName} to serve as my Agent (attorney-in-fact). If ` +
       `${data.primaryAgentName} is unable or unwilling to serve, I appoint ${data.alternateAgentName} ` +
       `as alternate Agent.`
   );
 
   heading("Article II — Powers Granted");
   if (data.powers.length) {
-    doc.text("[SAMPLE] I grant my Agent the power to act for me in the following matters:");
+    doc.text("I grant my Agent the power to act for me in the following matters:");
     doc.moveDown(0.3);
     for (const power of data.powers) {
       doc.text(`•  ${power}`, { indent: 12 });
     }
   } else {
-    doc.text("[SAMPLE] No powers have been selected yet.");
+    doc.text("No powers have been selected yet.");
   }
 
   heading("Article III — Durability");
-  doc.text(`[SAMPLE] ${data.durabilityStatement}`);
+  doc.text(data.durabilityStatement);
 
   const rangeBeforeSignature = doc.bufferedPageRange();
   doc.addPage();
@@ -79,10 +75,8 @@ export async function buildDurablePoaPdf({
   doc.font("Times-Roman").fontSize(12);
   doc.moveDown(0.3);
   doc.text(
-    `[SAMPLE — notarization and witness requirements for a durable power of attorney vary by ` +
-      `state; some states also require witnesses in addition to notarization.] This Power of ` +
-      `Attorney must be signed by the Principal and acknowledged before a Notary Public to be ` +
-      `effective.`
+    `This Power of Attorney must be signed by the Principal and acknowledged before a Notary ` +
+      `Public to be effective. Some states also require witnesses in addition to notarization.`
   );
 
   doc.moveDown(2);

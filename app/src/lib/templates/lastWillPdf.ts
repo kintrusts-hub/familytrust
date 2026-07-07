@@ -107,17 +107,13 @@ export async function buildLastWillPdf({
     doc.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
-  doc.font("Helvetica").fontSize(9).fillColor("#b00000");
-  doc.text("SAMPLE CONTENT — pipeline-validation only, not legally reviewed.");
-  doc.moveDown(1);
-
-  doc.fillColor("black").font("Times-Bold").fontSize(14);
+  doc.font("Times-Bold").fontSize(14);
   doc.text(`Last Will and Testament of ${data.testatorName}`, { align: "center" });
   doc.moveDown(1);
 
   doc.font("Times-Roman").fontSize(12).lineGap(4);
   doc.text(
-    `[SAMPLE] I, ${data.testatorName}, residing at ${data.testatorAddress}, a resident of the ` +
+    `I, ${data.testatorName}, residing at ${data.testatorAddress}, a resident of the ` +
       `State of ${data.stateOfExecution}, being of sound mind and memory, do hereby declare this to be ` +
       `my Last Will and Testament, and I revoke all prior wills and codicils made by me.`
   );
@@ -130,25 +126,25 @@ export async function buildLastWillPdf({
   }
 
   heading("Article I — Family Information");
-  doc.text(`[SAMPLE] ${data.familyStatement}`);
+  doc.text(data.familyStatement);
 
   heading("Article II — Appointment of Executor");
   doc.text(
-    `[SAMPLE] I appoint ${data.primaryExecutorName} to serve as Executor of this Will. If ` +
+    `I appoint ${data.primaryExecutorName} to serve as Executor of this Will. If ` +
       `${data.primaryExecutorName} is unable or unwilling to serve, I appoint ` +
       `${data.alternateExecutorName} as alternate Executor.`
   );
 
   heading("Article III — Guardian of Minor Children");
   doc.text(
-    `[SAMPLE] I appoint ${data.primaryGuardianName} as guardian of any minor children of mine, ` +
+    `I appoint ${data.primaryGuardianName} as guardian of any minor children of mine, ` +
       `should a guardian be needed. If ${data.primaryGuardianName} is unable or unwilling to serve, ` +
       `I appoint ${data.alternateGuardianName} as alternate guardian.`
   );
 
   heading("Article IV — Distribution of Estate");
   doc.text(
-    `[SAMPLE] I give the residue of my estate to ${data.beneficiarySummary}. ` +
+    `I give the residue of my estate to ${data.beneficiarySummary}. ` +
       `Specific bequests are listed in Schedule A.`
   );
 
@@ -156,7 +152,7 @@ export async function buildLastWillPdf({
   function optionalArticle(title: string, statement: string | null) {
     if (!statement) return;
     heading(`Article ${ROMAN_NUMERALS[nextArticleNumber - 1]} — ${title}`);
-    doc.text(`[SAMPLE] ${statement}`);
+    doc.text(statement);
     nextArticleNumber += 1;
   }
 
@@ -180,8 +176,9 @@ export async function buildLastWillPdf({
   doc.font("Times-Roman").fontSize(12);
   doc.moveDown(0.3);
   doc.text(
-    `[SAMPLE — ${data.stateOfExecution} requires ${rule.witness_count ?? "an unspecified number of"} ` +
-      `witnesses; self-proving affidavit available: ${rule.self_proving_affidavit_available ?? "unknown"}.] ` +
+    `This Will must be signed in the presence of ${rule.witness_count ?? "the number of"} witnesses ` +
+      `required under the laws of ${data.stateOfExecution}` +
+      `${rule.self_proving_affidavit_available ? ", where a self-proving affidavit is also available" : ""}. ` +
       `We, the undersigned witnesses, each declare that the testator signed this Will in our presence, ` +
       `and that we, at the testator's request and in the testator's presence, sign below as witnesses.`
   );

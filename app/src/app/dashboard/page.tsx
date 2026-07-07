@@ -1,8 +1,13 @@
 import { verifySession } from "@/lib/dal";
 import { startPlan, startTrustPlan } from "./actions";
 import { DeletePlanButton } from "./delete-plan-button";
+import { CheckoutButton } from "./checkout-button";
 import { DocumentIcon } from "@/components/document-icons";
 import { StatusBadge } from "@/components/status-badge";
+import { BUNDLE_PRICE_CENTS } from "@/lib/stripe";
+
+const formatPrice = (cents: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "usd" }).format(cents / 100);
 
 // Document types with their own single-page wizard (as opposed to last_will/
 // rlt, which each span their own multi-step wizard chain and keep their own
@@ -212,6 +217,19 @@ export default async function DashboardPage() {
           >
             Continue Questionnaire →
           </a>
+
+          {plan.status === "finalized" ? (
+            <p className="text-muted mt-4 text-sm">
+              Paid — final, watermark-free documents are ready to download above.
+            </p>
+          ) : (
+            BUNDLE_PRICE_CENTS[plan.plan_type] && (
+              <CheckoutButton
+                planId={plan.id}
+                label={`Unlock final documents — ${formatPrice(BUNDLE_PRICE_CENTS[plan.plan_type])}`}
+              />
+            )
+          )}
         </div>
       ))}
 

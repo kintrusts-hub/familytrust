@@ -34,17 +34,13 @@ export async function buildPourOverWillPdf({
     doc.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
-  doc.font("Helvetica").fontSize(9).fillColor("#b00000");
-  doc.text("SAMPLE CONTENT — pipeline-validation only, not legally reviewed.");
-  doc.moveDown(1);
-
-  doc.fillColor("black").font("Times-Bold").fontSize(14);
+  doc.font("Times-Bold").fontSize(14);
   doc.text(`Pour-Over Will of ${data.testatorName}`, { align: "center" });
   doc.moveDown(1);
 
   doc.font("Times-Roman").fontSize(12).lineGap(4);
   doc.text(
-    `[SAMPLE] I, ${data.testatorName}, residing at ${data.testatorAddress}, a resident of the ` +
+    `I, ${data.testatorName}, residing at ${data.testatorAddress}, a resident of the ` +
       `State of ${data.stateOfExecution}, being of sound mind and memory, do hereby declare this ` +
       `to be my Last Will and Testament, and I revoke all prior wills and codicils made by me.`
   );
@@ -58,7 +54,7 @@ export async function buildPourOverWillPdf({
 
   heading("Article I — Pour-Over to Trust");
   doc.text(
-    `[SAMPLE] I give, devise, and bequeath all of my property, of whatever kind and wherever ` +
+    `I give, devise, and bequeath all of my property, of whatever kind and wherever ` +
       `situated, which I may own or have the right to dispose of at my death, to the Trustee of ` +
       `the ${data.trustName}, to be added to the trust property and administered and ` +
       `distributed in accordance with the terms of that trust, as it may be amended.`
@@ -66,7 +62,7 @@ export async function buildPourOverWillPdf({
 
   heading("Article II — Appointment of Executor");
   doc.text(
-    `[SAMPLE] I appoint ${data.executorPrimaryName} to serve as Executor of this Will. If ` +
+    `I appoint ${data.executorPrimaryName} to serve as Executor of this Will. If ` +
       `${data.executorPrimaryName} is unable or unwilling to serve, I appoint ` +
       `${data.executorAlternateName} as alternate Executor.`
   );
@@ -79,7 +75,7 @@ export async function buildPourOverWillPdf({
   doc.font("Times-Roman").fontSize(12);
   doc.moveDown(0.3);
   doc.text(
-    `[SAMPLE] We, the undersigned witnesses, each declare that the testator signed this Will in ` +
+    `We, the undersigned witnesses, each declare that the testator signed this Will in ` +
       `our presence, and that we, at the testator's request and in the testator's presence, ` +
       `sign below as witnesses.`
   );

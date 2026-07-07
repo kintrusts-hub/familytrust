@@ -31,17 +31,13 @@ export async function buildAdvanceDirectivePdf({
     doc.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
-  doc.font("Helvetica").fontSize(9).fillColor("#b00000");
-  doc.text("SAMPLE CONTENT — pipeline-validation only, not legally reviewed.");
-  doc.moveDown(1);
-
-  doc.fillColor("black").font("Times-Bold").fontSize(14);
+  doc.font("Times-Bold").fontSize(14);
   doc.text(`Advance Directive (Living Will) of ${data.principalName}`, { align: "center" });
   doc.moveDown(1);
 
   doc.font("Times-Roman").fontSize(12).lineGap(4);
   doc.text(
-    `[SAMPLE] I, ${data.principalName}, residing at ${data.principalAddress}, a resident of the ` +
+    `I, ${data.principalName}, residing at ${data.principalAddress}, a resident of the ` +
       `State of ${data.stateOfExecution}, being of sound mind, willfully and voluntarily make this ` +
       `declaration to direct the course of my health care in the circumstances described below.`
   );
@@ -54,13 +50,13 @@ export async function buildAdvanceDirectivePdf({
   }
 
   heading("Article I — Life-Sustaining Treatment");
-  doc.text(`[SAMPLE] ${data.lifeSustainingStatement}`);
+  doc.text(data.lifeSustainingStatement);
 
   heading("Article II — Artificial Nutrition and Hydration");
-  doc.text(`[SAMPLE] ${data.artificialNutritionStatement}`);
+  doc.text(data.artificialNutritionStatement);
 
   heading("Article III — Organ and Tissue Donation");
-  doc.text(`[SAMPLE] ${data.organDonationStatement}`);
+  doc.text(data.organDonationStatement);
 
   const rangeBeforeSignature = doc.bufferedPageRange();
   doc.addPage();
@@ -70,9 +66,9 @@ export async function buildAdvanceDirectivePdf({
   doc.font("Times-Roman").fontSize(12);
   doc.moveDown(0.3);
   doc.text(
-    `[SAMPLE — notarization and witness requirements for an advance directive vary by state; some ` +
-      `states require witnesses instead of, or in addition to, notarization.] This Advance Directive ` +
-      `must be signed by the Principal and acknowledged before a Notary Public to be effective.`
+    `This Advance Directive must be signed by the Principal and acknowledged before a Notary ` +
+      `Public to be effective. Some states require witnesses instead of, or in addition to, ` +
+      `notarization.`
   );
 
   doc.moveDown(2);

@@ -36,17 +36,13 @@ export async function buildRltPdf({
     doc.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
-  doc.font("Helvetica").fontSize(9).fillColor("#b00000");
-  doc.text("SAMPLE CONTENT — pipeline-validation only, not legally reviewed.");
-  doc.moveDown(1);
-
-  doc.fillColor("black").font("Times-Bold").fontSize(14);
+  doc.font("Times-Bold").fontSize(14);
   doc.text(data.trustName, { align: "center" });
   doc.moveDown(1);
 
   doc.font("Times-Roman").fontSize(12).lineGap(4);
   doc.text(
-    `[SAMPLE] This Declaration of Trust is made by ${data.grantorName}, residing at ` +
+    `This Declaration of Trust is made by ${data.grantorName}, residing at ` +
       `${data.grantorAddress}, a resident of the State of ${data.stateOfExecution} (the ` +
       `"Grantor"), who hereby declares that the Grantor holds the property described in ` +
       `Schedule A, and such additional property as may later be added, in trust, to be held, ` +
@@ -62,14 +58,14 @@ export async function buildRltPdf({
 
   heading("Article I — Trust Name and Revocability");
   doc.text(
-    `[SAMPLE] This trust shall be known as the "${data.trustName}." This trust is revocable, ` +
+    `This trust shall be known as the "${data.trustName}." This trust is revocable, ` +
       `and the Grantor reserves the right to amend or revoke it, in whole or in part, at any ` +
       `time during the Grantor's lifetime.`
   );
 
   heading("Article II — Trustee");
   doc.text(
-    `[SAMPLE] ${data.initialTrusteeName} shall serve as the initial Trustee of this trust. Upon ` +
+    `${data.initialTrusteeName} shall serve as the initial Trustee of this trust. Upon ` +
       `the initial Trustee's death, resignation, or incapacity, ${data.successorTrusteePrimaryName} ` +
       `shall serve as Successor Trustee. If ${data.successorTrusteePrimaryName} is unable or ` +
       `unwilling to serve, ${data.successorTrusteeAlternateName} shall serve as Successor Trustee.`
@@ -77,7 +73,7 @@ export async function buildRltPdf({
 
   heading("Article III — Distribution of Trust Property");
   doc.text(
-    `[SAMPLE] Upon the Grantor's death, the Trustee shall distribute the residue of the trust ` +
+    `Upon the Grantor's death, the Trustee shall distribute the residue of the trust ` +
       `property to ${data.beneficiarySummary}. ${data.distributionStatement} Specific ` +
       `distributions are listed in Schedule B.`
   );
@@ -86,7 +82,7 @@ export async function buildRltPdf({
   function optionalArticle(title: string, statement: string | null) {
     if (!statement) return;
     heading(`Article ${ROMAN_NUMERALS[nextArticleNumber - 1]} — ${title}`);
-    doc.text(`[SAMPLE] ${statement}`);
+    doc.text(statement);
     nextArticleNumber += 1;
   }
   optionalArticle("Spendthrift Provision", data.spendthriftStatement);
@@ -99,7 +95,7 @@ export async function buildRltPdf({
       doc.text(`•  ${asset}`, { indent: 12 });
     }
   } else {
-    doc.text("[SAMPLE] No assets have been listed yet.");
+    doc.text("No assets have been listed yet.");
   }
 
   heading("Schedule B — Specific Distributions");
@@ -108,7 +104,7 @@ export async function buildRltPdf({
       doc.text(`•  ${b.assetDescription} → ${b.beneficiary} (${b.share})`, { indent: 12 });
     }
   } else {
-    doc.text("[SAMPLE] No specific distributions have been listed yet.");
+    doc.text("No specific distributions have been listed yet.");
   }
 
   const rangeBeforeSignature = doc.bufferedPageRange();
@@ -119,10 +115,9 @@ export async function buildRltPdf({
   doc.font("Times-Roman").fontSize(12);
   doc.moveDown(0.3);
   doc.text(
-    `[SAMPLE — notarization and witness requirements for a trust vary by state; some states ` +
-      `require witnesses in addition to notarization, especially for trusts holding real ` +
-      `property.] This trust instrument must be signed by the Grantor and acknowledged before a ` +
-      `Notary Public to be effective.`
+    `This trust instrument must be signed by the Grantor and acknowledged before a Notary Public ` +
+      `to be effective. Some states require witnesses in addition to notarization, especially for ` +
+      `trusts holding real property.`
   );
 
   doc.moveDown(2);

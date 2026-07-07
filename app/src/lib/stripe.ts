@@ -22,3 +22,13 @@ export function getStripe(): Stripe {
 // questionnaire, pay once to unlock the final, watermark-free documents.
 // Amount is a placeholder pending an actual pricing decision.
 export const WILLS_BUNDLE_PRICE_CENTS = 12900;
+
+// TRUSTS_REQUIREMENTS.md §13: same freemium pattern, priced higher than
+// Wills — deed drafting/recording carries more per-state legal complexity
+// and liability. Also a placeholder pending an actual pricing decision.
+export const TRUSTS_BUNDLE_PRICE_CENTS = 19900;
+
+export const BUNDLE_PRICE_CENTS: Record<string, number> = {
+  wills_bundle: WILLS_BUNDLE_PRICE_CENTS,
+  trusts_bundle: TRUSTS_BUNDLE_PRICE_CENTS,
+};

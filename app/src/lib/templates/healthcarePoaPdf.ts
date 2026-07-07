@@ -28,17 +28,13 @@ export async function buildHealthcarePoaPdf({
     doc.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
-  doc.font("Helvetica").fontSize(9).fillColor("#b00000");
-  doc.text("SAMPLE CONTENT — pipeline-validation only, not legally reviewed.");
-  doc.moveDown(1);
-
-  doc.fillColor("black").font("Times-Bold").fontSize(14);
+  doc.font("Times-Bold").fontSize(14);
   doc.text(`Healthcare Power of Attorney of ${data.principalName}`, { align: "center" });
   doc.moveDown(1);
 
   doc.font("Times-Roman").fontSize(12).lineGap(4);
   doc.text(
-    `[SAMPLE] I, ${data.principalName}, residing at ${data.principalAddress}, a resident of the ` +
+    `I, ${data.principalName}, residing at ${data.principalAddress}, a resident of the ` +
       `State of ${data.stateOfExecution}, being of sound mind, hereby appoint the health care ` +
       `agent(s) named below to make health care decisions on my behalf as set forth in this ` +
       `Healthcare Power of Attorney.`
@@ -53,32 +49,32 @@ export async function buildHealthcarePoaPdf({
 
   heading("Article I — Appointment of Health Care Agent");
   doc.text(
-    `[SAMPLE] I appoint ${data.primaryAgentName} to serve as my health care agent. If ` +
+    `I appoint ${data.primaryAgentName} to serve as my health care agent. If ` +
       `${data.primaryAgentName} is unable or unwilling to serve, I appoint ${data.alternateAgentName} ` +
       `as alternate health care agent.`
   );
 
   heading("Article II — Powers Granted");
   if (data.powers.length) {
-    doc.text("[SAMPLE] I grant my health care agent the power to:");
+    doc.text("I grant my health care agent the power to:");
     doc.moveDown(0.3);
     for (const power of data.powers) {
       doc.text(`•  ${power}`, { indent: 12 });
     }
   } else {
-    doc.text("[SAMPLE] No powers have been selected yet.");
+    doc.text("No powers have been selected yet.");
   }
 
   heading("Article III — Access to Medical Records");
   doc.text(
-    "[SAMPLE] I authorize my health care agent to request, receive, and review any information " +
+    "I authorize my health care agent to request, receive, and review any information " +
       "regarding my physical or mental health, including protected health information under the " +
       "Health Insurance Portability and Accountability Act (HIPAA), to the extent necessary to " +
       "carry out the powers granted in this document."
   );
 
   heading("Article IV — When Effective");
-  doc.text(`[SAMPLE] ${data.durabilityStatement}`);
+  doc.text(data.durabilityStatement);
 
   const rangeBeforeSignature = doc.bufferedPageRange();
   doc.addPage();
@@ -88,10 +84,9 @@ export async function buildHealthcarePoaPdf({
   doc.font("Times-Roman").fontSize(12);
   doc.moveDown(0.3);
   doc.text(
-    `[SAMPLE — notarization and witness requirements for a health care power of attorney vary by ` +
-      `state; some states require witnesses instead of, or in addition to, notarization.] This ` +
-      `Health Care Power of Attorney must be signed by the Principal and acknowledged before a ` +
-      `Notary Public to be effective.`
+    `This Health Care Power of Attorney must be signed by the Principal and acknowledged before a ` +
+      `Notary Public to be effective. Some states require witnesses instead of, or in addition to, ` +
+      `notarization.`
   );
 
   doc.moveDown(2);
