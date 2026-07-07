@@ -14,7 +14,7 @@ const formatPrice = (cents: number) =>
 const BUNDLES = [
   {
     name: "Wills bundle",
-    documents: "Last Will, Durable Power of Attorney, Healthcare POA, Advance Directive, HIPAA Authorization",
+    documents: "Last Will, Durable POA, Healthcare POA, Advance Directive, HIPAA Authorization",
     single: WILLS_BUNDLE_PRICE_CENTS,
     couple: WILLS_BUNDLE_COUPLE_PRICE_CENTS,
   },
@@ -45,38 +45,46 @@ export default function Home() {
   return (
     <main className="flex flex-1 flex-col">
       <section className="mx-auto flex max-w-3xl flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
-        <h1 className="brand-heading text-4xl font-semibold sm:text-5xl">Wills &amp; Trusts, made clear.</h1>
+        <h1 className="brand-heading text-4xl leading-tight font-semibold text-balance sm:text-5xl">
+          What you build should <em style={{ color: "var(--color-accent)" }}>outlast</em> you.
+        </h1>
         <p className="text-muted max-w-md text-base">
-          A guided questionnaire that produces your Last Will and Testament or Revocable Living
-          Trust, plus the related documents most people need alongside it — free to complete, pay
-          only when you&apos;re ready to download.
+          A guided way to write your Will or set up a Living Trust — free to complete, and built
+          to pass on clearly, not just legally.
         </p>
-        <p className="text-muted text-xs">This is a self-help tool, not a substitute for a lawyer.</p>
         <div className="flex items-center gap-4 pt-2">
           <Link href="/sign-up" className="btn-primary">
-            Get started
+            Start for free
           </Link>
           <Link href="/sign-in" className="text-sm underline">
-            Sign In
+            Sign in
           </Link>
         </div>
       </section>
 
       <section className="mx-auto w-full max-w-3xl px-8 pb-4">
-        <h2 className="brand-heading mb-1 text-center text-lg font-semibold">One flat price, paid once</h2>
-        <p className="text-muted mb-6 text-center text-sm">No subscriptions, no auto-renewals.</p>
+        <h2 className="brand-heading mb-1 text-center text-lg font-semibold">Two ways to plan ahead</h2>
+        <p className="text-muted mb-6 text-center text-sm">One flat price, paid once. No subscriptions.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {BUNDLES.map((bundle) => (
-            <div key={bundle.name} className="module-panel p-5">
-              <h3 className="brand-heading text-base font-semibold">{bundle.name}</h3>
-              <p className="text-muted mt-1 mb-4 text-xs">{bundle.documents}</p>
+            <div key={bundle.name} className="module-panel p-6">
+              <h3 className="brand-heading text-lg font-semibold">{bundle.name}</h3>
+              <p className="text-muted mt-1 mb-5 min-h-11 text-xs">{bundle.documents}</p>
               <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-semibold">{formatPrice(bundle.single)}</span>
-                <span className="text-muted text-xs">single</span>
+                <span className="text-3xl font-bold" style={{ fontVariantNumeric: "tabular-nums" }}>
+                  {formatPrice(bundle.single)}
+                </span>
+                <span className="text-muted text-sm">single</span>
               </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-lg font-semibold">{formatPrice(bundle.couple)}</span>
-                <span className="text-muted text-xs">for you and your spouse</span>
+              <div
+                className="text-muted mt-3 pt-3 text-sm"
+                style={{ borderTop: "1px dashed var(--color-border)" }}
+              >
+                Or{" "}
+                <strong style={{ color: "var(--color-foreground)", fontVariantNumeric: "tabular-nums" }}>
+                  {formatPrice(bundle.couple)}
+                </strong>{" "}
+                for you and your spouse
               </div>
             </div>
           ))}
