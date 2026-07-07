@@ -9,6 +9,10 @@ import { useTheme } from "next-themes";
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  // Deliberate exception to react-hooks/set-state-in-effect: this is the
+  // standard client-mount-detection pattern, not derived state mirroring —
+  // there's no other declarative way to detect "we're past hydration."
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMounted(true), []);
 
   if (!mounted) {
@@ -31,8 +35,8 @@ export function ThemeToggle() {
       }}
     >
       <span
-        className="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform"
-        style={{ transform: isDark ? "translateX(1.375rem)" : "translateX(0.125rem)" }}
+        className="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-[left]"
+        style={{ left: isDark ? "calc(100% - 1.125rem)" : "0.125rem" }}
       />
     </button>
   );
