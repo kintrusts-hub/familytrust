@@ -31,6 +31,15 @@ const BUNDLE_QUESTIONNAIRE_PATHS: Record<string, string> = {
   trusts_bundle: "/wizard/trust-grantor",
 };
 
+// Documents without their own entry in DOCUMENT_WIZARD_PATHS (last_will, rlt,
+// pour_over_will, certificate_of_trust) are edited via their bundle's shared
+// wizard chain rather than a page of their own — their per-card action links
+// to that bundle's review step instead of a document-specific page.
+const BUNDLE_REVIEW_PATHS: Record<string, string> = {
+  wills_bundle: "/wizard/review",
+  trusts_bundle: "/wizard/trust-review",
+};
+
 function DownloadIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -53,6 +62,13 @@ type DocumentVersionRow = { pdf_storage_key: string | null; version_number: numb
 
 export default async function DashboardPage() {
   const { user, supabase } = await verifySession();
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("first_name")
+    .eq("id", user.id)
+    .single();
+  const firstName = profile?.first_name ?? "";
 
   const { data: plans } = await supabase
     .from("plans")
@@ -85,7 +101,9 @@ export default async function DashboardPage() {
   return (
     <main className="space-y-4 p-8">
       <div className="mb-2">
-        <h1 className="brand-heading text-xl font-semibold">Your plans</h1>
+        <h1 className="brand-heading text-xl font-semibold">
+          Welcome{firstName ? `, ${firstName}` : ""}
+        </h1>
         <p className="text-muted break-words text-sm">{user.email}</p>
       </div>
 
@@ -167,13 +185,22 @@ export default async function DashboardPage() {
                       <DownloadIcon className="h-4 w-4" />
                     </a>
                   )}
-                  {DOCUMENT_WIZARD_PATHS[doc.document_type] && (
+                  {DOCUMENT_WIZARD_PATHS[doc.document_type] ? (
                     <a
                       href={`${DOCUMENT_WIZARD_PATHS[doc.document_type]}?plan=${plan.id}`}
                       className="btn-secondary px-3 py-1 text-xs whitespace-nowrap"
                     >
                       Continue →
                     </a>
+                  ) : (
+                    BUNDLE_REVIEW_PATHS[plan.plan_type] && (
+                      <a
+                        href={`${BUNDLE_REVIEW_PATHS[plan.plan_type]}?plan=${plan.id}`}
+                        className="btn-secondary px-3 py-1 text-xs whitespace-nowrap"
+                      >
+                        Review →
+                      </a>
+                    )
                   )}
                 </div>
               </div>
