@@ -11,7 +11,7 @@ const VALUE_PROPS = [
   },
   {
     title: "Built for every state",
-    body: "Wills for all 50 states, with the witness and execution rules your state actually requires.",
+    body: "Estate planning, Wills & Trusts for all 50 states in USA, with the witness and execution rules your state actually requires.",
   },
 ];
 

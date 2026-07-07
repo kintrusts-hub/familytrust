@@ -6,7 +6,7 @@ export function Footer() {
           © {new Date().getFullYear()} Kintrusts. This is a self-help tool, not a substitute for
           a lawyer.
         </p>
-        <p>Wills for all 50 states.</p>
+        <p>Estate planning, Wills &amp; Trusts for all 50 states in USA.</p>
       </div>
     </footer>
   );
