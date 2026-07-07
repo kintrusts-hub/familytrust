@@ -12,6 +12,14 @@ const DOCUMENT_WIZARD_PATHS: Record<string, string> = {
   advance_directive: "/wizard/advance-directive",
 };
 
+const DOCUMENT_LABELS: Record<string, string> = {
+  last_will: "Last Will and Testament",
+  durable_poa: "Durable Power of Attorney",
+  healthcare_poa: "Healthcare Power of Attorney",
+  advance_directive: "Advance Directive",
+  hipaa_authorization: "HIPAA Authorization",
+};
+
 export default async function DashboardPage() {
   const { user, supabase } = await verifySession();
 
@@ -68,16 +76,16 @@ export default async function DashboardPage() {
             </h2>
             <span className="text-muted text-xs uppercase">{plan.status}</span>
           </div>
-          <ul className="space-y-1 text-sm">
+          <ul className="space-y-2 text-sm">
             {plan.documents?.map((doc) => (
-              <li key={doc.id} className="flex items-center justify-between">
-                <span>{doc.document_type.replaceAll("_", " ")}</span>
-                <span className="flex items-center gap-2">
+              <li key={doc.id} className="flex items-center justify-between gap-3">
+                <span>{DOCUMENT_LABELS[doc.document_type] ?? doc.document_type.replaceAll("_", " ")}</span>
+                <span className="flex items-center gap-3">
                   <span className="text-muted text-xs uppercase">{doc.status}</span>
                   {DOCUMENT_WIZARD_PATHS[doc.document_type] && (
                     <a
                       href={`${DOCUMENT_WIZARD_PATHS[doc.document_type]}?plan=${plan.id}`}
-                      className="text-xs underline"
+                      className="btn-secondary px-3 py-1 text-xs whitespace-nowrap"
                     >
                       Continue →
                     </a>
@@ -88,9 +96,9 @@ export default async function DashboardPage() {
           </ul>
           <a
             href={`/wizard/household?plan=${plan.id}`}
-            className="mt-3 inline-block text-sm underline"
+            className="btn-primary mt-4 inline-block px-4 py-2 text-sm"
           >
-            Continue questionnaire →
+            Continue Questionnaire →
           </a>
         </div>
       ))}
