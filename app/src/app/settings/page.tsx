@@ -1,9 +1,10 @@
 import { verifySession, signOut } from "@/lib/dal";
-import { inviteHouseholdMember } from "@/lib/invite-actions";
+import { inviteHouseholdMember, resendInvite, cancelInvite } from "@/lib/invite-actions";
 import { ProfileForm } from "./profile-form";
 import { PasswordForm } from "./password-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DangerZone } from "./danger-zone";
+import { StatusBadge } from "@/components/status-badge";
 
 export default async function SettingsPage() {
   const { user, supabase } = await verifySession();
@@ -31,6 +32,14 @@ export default async function SettingsPage() {
         .select("user_id", { count: "exact", head: true })
         .eq("household_id", membership.household_id)
     : { count: null };
+
+  const { data: invites } = membership
+    ? await supabase
+        .from("household_invites")
+        .select("id, email, status, invited_at")
+        .eq("household_id", membership.household_id)
+        .order("invited_at", { ascending: false })
+    : { data: null };
 
   const { data: orders } = await supabase
     .from("orders")
@@ -78,6 +87,35 @@ export default async function SettingsPage() {
             Invite
           </button>
         </form>
+
+        {invites && invites.length > 0 && (
+          <ul className="mt-3 space-y-2 text-sm">
+            {invites.map((invite) => (
+              <li key={invite.id} className="flex items-center justify-between gap-3">
+                <span className="truncate">{invite.email}</span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <StatusBadge status={invite.status} />
+                  {invite.status === "pending" && (
+                    <>
+                      <form action={resendInvite}>
+                        <input type="hidden" name="invite_id" value={invite.id} />
+                        <button type="submit" className="text-muted text-xs underline">
+                          Resend
+                        </button>
+                      </form>
+                      <form action={cancelInvite}>
+                        <input type="hidden" name="invite_id" value={invite.id} />
+                        <button type="submit" className="text-muted text-xs underline">
+                          Cancel
+                        </button>
+                      </form>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="module-panel p-4">

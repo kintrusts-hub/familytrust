@@ -10,6 +10,8 @@ const STATUS_STYLES: Record<string, string> = {
   finalized: "bg-green-100 text-green-800",
   paid: "bg-green-100 text-green-800",
   signed_reported: "bg-green-100 text-green-800",
+  pending: "bg-amber-100 text-amber-800",
+  accepted: "bg-green-100 text-green-800",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -20,6 +22,8 @@ const STATUS_LABELS: Record<string, string> = {
   finalized: "Finalized",
   paid: "Paid",
   signed_reported: "Signed",
+  pending: "Pending",
+  accepted: "Accepted",
 };
 
 export function StatusBadge({ status }: { status: string }) {

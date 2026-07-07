@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { verifySession, requireAdmin } from "@/lib/dal";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 
@@ -50,6 +51,84 @@ export async function inviteHouseholdMember(formData: FormData) {
     },
   });
   if (inviteError) throw new Error(inviteError.message);
+
+  // Record the invite so it's visible (pending/accepted, resend, cancel) —
+  // previously nothing tracked this beyond Supabase Auth's own opaque
+  // invited-user record, which the app's own UI has no visibility into.
+  const { error: recordError } = await admin
+    .from("household_invites")
+    .insert({ household_id: householdId, email, invited_by: user.id });
+  if (recordError) throw new Error(recordError.message);
+
+  revalidatePath("/settings");
+}
+
+// Re-sends the same invite email — Supabase's inviteUserByEmail is safe to
+// call again for an email that hasn't confirmed yet (it refreshes the same
+// underlying invited user rather than erroring), so this just re-fires it
+// and bumps invited_at.
+export async function resendInvite(formData: FormData) {
+  const { user } = await verifySession();
+  const inviteId = String(formData.get("invite_id"));
+
+  const admin = createServiceRoleClient();
+  const { data: invite } = await admin
+    .from("household_invites")
+    .select("id, household_id, email")
+    .eq("id", inviteId)
+    .eq("status", "pending")
+    .maybeSingle();
+  if (!invite) throw new Error("Invite not found");
+
+  const { data: membership } = await admin
+    .from("household_members")
+    .select("household_id")
+    .eq("user_id", user.id)
+    .eq("household_id", invite.household_id)
+    .maybeSingle();
+  if (!membership) throw new Error("Not authorized");
+
+  const { error } = await admin.auth.admin.inviteUserByEmail(invite.email, {
+    data: { invited_household_id: invite.household_id, invited_household_role: "member" },
+  });
+  if (error) throw new Error(error.message);
+
+  await admin
+    .from("household_invites")
+    .update({ invited_at: new Date().toISOString() })
+    .eq("id", inviteId);
+
+  revalidatePath("/settings");
+}
+
+// Only removes our own tracking row, not the underlying (still-unconfirmed)
+// Supabase Auth account — leaving that alone is harmless, and if the same
+// email gets invited again later, inviteUserByEmail refreshes it rather
+// than erroring, same as resend above.
+export async function cancelInvite(formData: FormData) {
+  const { user } = await verifySession();
+  const inviteId = String(formData.get("invite_id"));
+
+  const admin = createServiceRoleClient();
+  const { data: invite } = await admin
+    .from("household_invites")
+    .select("household_id")
+    .eq("id", inviteId)
+    .maybeSingle();
+  if (!invite) throw new Error("Invite not found");
+
+  const { data: membership } = await admin
+    .from("household_members")
+    .select("household_id")
+    .eq("user_id", user.id)
+    .eq("household_id", invite.household_id)
+    .maybeSingle();
+  if (!membership) throw new Error("Not authorized");
+
+  const { error } = await admin.from("household_invites").delete().eq("id", inviteId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/settings");
 }
 
 // Admin invites a staff member — metadata sets profiles.role = 'admin' at
