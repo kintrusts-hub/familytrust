@@ -62,4 +62,18 @@ export const HELPER_TEXT: Record<string, string> = {
     "Organ and tissue donation preferences are sometimes also recorded with your state's driver's license registry or an organ donor registry — this document is one place to record that wish alongside your other health care preferences, but isn't a substitute for registering directly if your state offers that.",
   state_of_execution:
     "The state of execution is generally the state where you sign the will and where you're a resident — its laws govern how the will must be signed (e.g., how many witnesses) and how it's interpreted. If you move to a different state after signing, most wills remain valid, but it's worth having a local attorney confirm nothing about your state's requirements has changed. Changing this here updates which state's rules apply the next time you generate a draft — regenerate your documents after changing it.",
+  grantor_selection:
+    "The grantor (sometimes called the settlor) is the person creating the trust and, for a revocable living trust, is usually the same person contributing their own property into it. This vertical-slice trust builder supports a single grantor; a joint trust for a married couple isn't built yet.",
+  trust_name:
+    "Naming the trust (e.g., 'The Smith Family Trust') gives it an identity separate from you personally, which is what lets property be retitled into the trust's name rather than yours — the actual step (deeds, account retitling) that makes a trust work isn't included in this vertical slice yet.",
+  trustee_initial:
+    "The initial trustee manages trust property day to day while able to — for a revocable living trust, this is very commonly the grantor themselves, since the trust is really just a container the grantor still controls during their lifetime.",
+  trustee_successor:
+    "A successor trustee takes over managing the trust if the initial trustee dies, resigns, or becomes incapacitated — playing a similar role to an executor in a will, but for property already titled in the trust's name rather than the probate estate.",
+  distribution_style:
+    "Trusts can pay beneficiaries all at once, in stages tied to age, only for specific needs (health, education, maintenance, support), or entirely at the trustee's discretion. There's no single right answer — it often depends on a beneficiary's age, maturity, and how much oversight you want the trustee to have. This is general information, not personalized legal advice.",
+  spendthrift_clause:
+    "A spendthrift clause generally prevents a beneficiary from selling or borrowing against their future interest in the trust before they actually receive it, and can also help shield that interest from the beneficiary's creditors to the extent state law allows. Most trusts include one, since it costs the grantor nothing during their lifetime and adds a layer of protection for beneficiaries.",
+  trust_asset_schedule:
+    "This schedule is a description of the property you intend to hold in the trust — it records your intent in the document itself, but doesn't retitle anything by itself. A trust only actually controls property that has separately been transferred into its name (a deed for real estate, retitled account paperwork, etc.), which is why an unfunded trust is one of the most common ways DIY trusts fail in practice.",
 };

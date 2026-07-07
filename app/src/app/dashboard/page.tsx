@@ -1,11 +1,11 @@
 import { verifySession } from "@/lib/dal";
-import { startPlan } from "./actions";
+import { startPlan, startTrustPlan } from "./actions";
 import { DeletePlanButton } from "./delete-plan-button";
 import { DocumentIcon } from "@/components/document-icons";
 import { StatusBadge } from "@/components/status-badge";
 
-// Document types with their own single-page wizard (as opposed to last_will,
-// which spans the multi-step /wizard/household chain and keeps its own
+// Document types with their own single-page wizard (as opposed to last_will/
+// rlt, which each span their own multi-step wizard chain and keep their own
 // "Continue questionnaire" link below).
 const DOCUMENT_WIZARD_PATHS: Record<string, string> = {
   durable_poa: "/wizard/poa",
@@ -20,6 +20,15 @@ const DOCUMENT_LABELS: Record<string, string> = {
   healthcare_poa: "Healthcare Power of Attorney",
   advance_directive: "Advance Directive",
   hipaa_authorization: "HIPAA Authorization",
+  rlt: "Revocable Living Trust",
+  pour_over_will: "Pour-Over Will",
+  certificate_of_trust: "Certificate of Trust",
+};
+
+// Each bundle's multi-step wizard chain has a different entry point.
+const BUNDLE_QUESTIONNAIRE_PATHS: Record<string, string> = {
+  wills_bundle: "/wizard/household",
+  trusts_bundle: "/wizard/trust-grantor",
 };
 
 export default async function DashboardPage() {
@@ -31,6 +40,9 @@ export default async function DashboardPage() {
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
+  const hasWillsPlan = plans?.some((p) => p.plan_type === "wills_bundle") ?? false;
+  const hasTrustsPlan = plans?.some((p) => p.plan_type === "trusts_bundle") ?? false;
+
   return (
     <main className="space-y-4 p-8">
       <div className="mb-2">
@@ -38,9 +50,9 @@ export default async function DashboardPage() {
         <p className="text-muted break-words text-sm">{user.email}</p>
       </div>
 
-      {!plans?.length && (
+      {!hasWillsPlan && (
         <form action={startPlan} className="module-panel space-y-3 p-4">
-          <p className="text-sm">You don&apos;t have a plan yet. Start your Wills bundle:</p>
+          <p className="text-sm">Start your Wills bundle:</p>
           <label className="block text-sm">
             State of execution (2-letter code)
             <input
@@ -52,6 +64,27 @@ export default async function DashboardPage() {
           </label>
           <button type="submit" className="btn-primary">
             Start my Wills bundle
+          </button>
+        </form>
+      )}
+
+      {!hasTrustsPlan && (
+        <form action={startTrustPlan} className="module-panel space-y-3 p-4">
+          <p className="text-sm">
+            Start your Trusts bundle (Revocable Living Trust, pour-over will, Certificate of
+            Trust):
+          </p>
+          <label className="block text-sm">
+            State of execution (2-letter code)
+            <input
+              name="state"
+              defaultValue="IL"
+              maxLength={2}
+              className="field-input mt-1 w-24 uppercase"
+            />
+          </label>
+          <button type="submit" className="btn-primary">
+            Start my Trusts bundle
           </button>
         </form>
       )}
@@ -96,7 +129,7 @@ export default async function DashboardPage() {
             ))}
           </div>
           <a
-            href={`/wizard/household?plan=${plan.id}`}
+            href={`${BUNDLE_QUESTIONNAIRE_PATHS[plan.plan_type] ?? "/wizard/household"}?plan=${plan.id}`}
             className="btn-primary mt-4 inline-block px-4 py-2 text-sm"
           >
             Continue Questionnaire →

@@ -39,6 +39,34 @@ export async function startPlan(formData: FormData) {
   redirect(`/wizard/household?plan=${plan.id}`);
 }
 
+// TRUSTS_REQUIREMENTS.md §4: v1 = Revocable Living Trust bundled with its
+// pour-over will and a Certificate of Trust — never sold/generated
+// separately, so all three document rows are created together here exactly
+// like the wills bundle's five.
+const TRUST_V1_DOCUMENT_TYPES = ["rlt", "pour_over_will", "certificate_of_trust"] as const;
+
+export async function startTrustPlan(formData: FormData) {
+  const { user, supabase } = await verifySession();
+  const stateOfExecution = String(formData.get("state") || "IL").toUpperCase();
+
+  const { data: plan, error } = await supabase
+    .from("plans")
+    .insert({ user_id: user.id, plan_type: "trusts_bundle", state_of_execution: stateOfExecution })
+    .select()
+    .single();
+
+  if (error || !plan) {
+    throw new Error(error?.message ?? "Could not create plan");
+  }
+
+  const { error: docsError } = await supabase.from("documents").insert(
+    TRUST_V1_DOCUMENT_TYPES.map((document_type) => ({ plan_id: plan.id, document_type }))
+  );
+  if (docsError) throw new Error(docsError.message);
+
+  redirect(`/wizard/trust-grantor?plan=${plan.id}`);
+}
+
 type PlanWithStorageKeys = {
   id: string;
   documents: { document_versions: { pdf_storage_key: string | null }[] }[] | null;

@@ -59,12 +59,36 @@ function HipaaIcon({ className }: { className?: string }) {
   );
 }
 
+function TrustIcon({ className }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className} aria-hidden="true">
+      <rect x="4" y="8" width="16" height="12" rx="1.5" />
+      <path d="M4 8l8-5 8 5" />
+      <path d="M9 12v4M12 12v4M15 12v4" />
+    </svg>
+  );
+}
+
+function CertificateIcon({ className }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className} aria-hidden="true">
+      <rect x="4" y="4" width="16" height="12" rx="1.5" />
+      <path d="M7 8h10M7 11h7" />
+      <circle cx="9" cy="18" r="2.2" />
+      <path d="M7.5 19.5L6 22l3-1 3 1-1.5-2.5" />
+    </svg>
+  );
+}
+
 const DOCUMENT_ICONS: Record<string, (props: { className?: string }) => React.JSX.Element> = {
   last_will: WillIcon,
   durable_poa: PoaIcon,
   healthcare_poa: HealthcarePoaIcon,
   advance_directive: AdvanceDirectiveIcon,
   hipaa_authorization: HipaaIcon,
+  rlt: TrustIcon,
+  pour_over_will: WillIcon,
+  certificate_of_trust: CertificateIcon,
 };
 
 export function DocumentIcon({ documentType, className }: { documentType: string; className?: string }) {
