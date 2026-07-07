@@ -62,7 +62,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-3xl px-8 pb-4">
+      <section id="pricing" className="mx-auto w-full max-w-3xl scroll-mt-6 px-8 pb-4">
         <h2 className="brand-heading mb-1 text-center text-lg font-semibold">Two ways to plan ahead</h2>
         <p className="text-muted mb-6 text-center text-sm">One flat price, paid once. No subscriptions.</p>
         <div className="grid gap-4 sm:grid-cols-2">
