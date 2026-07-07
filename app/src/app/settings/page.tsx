@@ -1,5 +1,6 @@
-import { verifySession } from "@/lib/dal";
+import { verifySession, signOut } from "@/lib/dal";
 import { ProfileForm } from "./profile-form";
+import { PasswordForm } from "./password-form";
 
 export default async function SettingsPage() {
   const { user, supabase } = await verifySession();
@@ -35,6 +36,18 @@ export default async function SettingsPage() {
         defaultFirstName={profile?.first_name ?? ""}
         defaultLastName={profile?.last_name ?? ""}
       />
+
+      <PasswordForm />
+
+      <div className="module-panel p-4">
+        <h2 className="brand-heading mb-2 text-sm font-semibold">Sign out</h2>
+        <p className="text-muted mb-3 text-sm">Sign out of this device.</p>
+        <form action={signOut}>
+          <button type="submit" className="btn-secondary text-sm">
+            Sign out
+          </button>
+        </form>
+      </div>
     </main>
   );
 }
