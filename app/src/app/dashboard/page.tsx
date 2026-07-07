@@ -31,17 +31,56 @@ const BUNDLE_QUESTIONNAIRE_PATHS: Record<string, string> = {
   trusts_bundle: "/wizard/trust-grantor",
 };
 
+function DownloadIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 4v11m0 0l-4-4m4 4l4-4" />
+      <path d="M5 19h14" />
+    </svg>
+  );
+}
+
+type DocumentVersionRow = { pdf_storage_key: string | null; version_number: number };
+
 export default async function DashboardPage() {
   const { user, supabase } = await verifySession();
 
   const { data: plans } = await supabase
     .from("plans")
-    .select("id, plan_type, state_of_execution, status, documents(id, document_type, status)")
+    .select(
+      "id, plan_type, state_of_execution, status, documents(id, document_type, status, document_versions(pdf_storage_key, version_number))"
+    )
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
   const hasWillsPlan = plans?.some((p) => p.plan_type === "wills_bundle") ?? false;
   const hasTrustsPlan = plans?.some((p) => p.plan_type === "trusts_bundle") ?? false;
+
+  const readyDocs = (plans ?? []).flatMap((p) => p.documents ?? []).filter((d) => d.status === "ready");
+  const downloadUrls = new Map<string, string>();
+  await Promise.all(
+    readyDocs.map(async (doc) => {
+      const versions = (doc.document_versions ?? []) as unknown as DocumentVersionRow[];
+      const latest = versions.reduce<DocumentVersionRow | null>(
+        (best, v) => (!best || v.version_number > best.version_number ? v : best),
+        null
+      );
+      if (!latest?.pdf_storage_key) return;
+      const { data: signed } = await supabase.storage
+        .from("documents")
+        .createSignedUrl(latest.pdf_storage_key, 60 * 10);
+      if (signed?.signedUrl) downloadUrls.set(doc.id, signed.signedUrl);
+    })
+  );
 
   return (
     <main className="space-y-4 p-8">
@@ -117,14 +156,26 @@ export default async function DashboardPage() {
                   </p>
                   <StatusBadge status={doc.status} />
                 </div>
-                {DOCUMENT_WIZARD_PATHS[doc.document_type] && (
-                  <a
-                    href={`${DOCUMENT_WIZARD_PATHS[doc.document_type]}?plan=${plan.id}`}
-                    className="btn-secondary shrink-0 px-3 py-1 text-xs whitespace-nowrap"
-                  >
-                    Continue →
-                  </a>
-                )}
+                <div className="flex shrink-0 items-center gap-2">
+                  {downloadUrls.has(doc.id) && (
+                    <a
+                      href={downloadUrls.get(doc.id)}
+                      className="btn-secondary p-1.5"
+                      title="Download PDF"
+                      aria-label={`Download ${DOCUMENT_LABELS[doc.document_type] ?? doc.document_type}`}
+                    >
+                      <DownloadIcon className="h-4 w-4" />
+                    </a>
+                  )}
+                  {DOCUMENT_WIZARD_PATHS[doc.document_type] && (
+                    <a
+                      href={`${DOCUMENT_WIZARD_PATHS[doc.document_type]}?plan=${plan.id}`}
+                      className="btn-secondary px-3 py-1 text-xs whitespace-nowrap"
+                    >
+                      Continue →
+                    </a>
+                  )}
+                </div>
               </div>
             ))}
           </div>
