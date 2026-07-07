@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
+import { WizardStepper } from "@/components/wizard-stepper";
 import { ResiduaryForm, AddBequestForm, BequestList } from "./beneficiary-forms";
 
 type BequestRow = {
@@ -68,6 +69,8 @@ export default async function WizardBeneficiaryPage({
 
   return (
     <main className="space-y-8 p-8">
+      <WizardStepper current="beneficiary" planId={planId} />
+
       <div>
         <Link href={`/wizard/guardian?plan=${planId}`} className="text-muted text-sm underline">
           ← Back to guardian

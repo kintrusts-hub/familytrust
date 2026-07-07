@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
+import { WizardStepper } from "@/components/wizard-stepper";
 import { ExecutorForm } from "./executor-form";
 
 type PartyRow = {
@@ -55,6 +56,8 @@ export default async function WizardExecutorPage({
 
   return (
     <main className="space-y-8 p-8">
+      <WizardStepper current="executor" planId={planId} />
+
       <div>
         <Link href={`/wizard/household?plan=${planId}`} className="text-muted text-sm underline">
           ← Back to household

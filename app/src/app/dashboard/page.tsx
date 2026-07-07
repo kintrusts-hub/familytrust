@@ -1,6 +1,8 @@
 import { verifySession } from "@/lib/dal";
 import { startPlan } from "./actions";
 import { DeletePlanButton } from "./delete-plan-button";
+import { DocumentIcon } from "@/components/document-icons";
+import { StatusBadge } from "@/components/status-badge";
 
 // Document types with their own single-page wizard (as opposed to last_will,
 // which spans the multi-step /wizard/household chain and keeps its own
@@ -66,24 +68,33 @@ export default async function DashboardPage() {
               <DeletePlanButton planId={plan.id} />
             </span>
           </div>
-          <ul className="space-y-2 text-sm">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {plan.documents?.map((doc) => (
-              <li key={doc.id} className="flex items-center justify-between gap-3">
-                <span>{DOCUMENT_LABELS[doc.document_type] ?? doc.document_type.replaceAll("_", " ")}</span>
-                <span className="flex items-center gap-3">
-                  <span className="text-muted text-xs uppercase">{doc.status}</span>
-                  {DOCUMENT_WIZARD_PATHS[doc.document_type] && (
-                    <a
-                      href={`${DOCUMENT_WIZARD_PATHS[doc.document_type]}?plan=${plan.id}`}
-                      className="btn-secondary px-3 py-1 text-xs whitespace-nowrap"
-                    >
-                      Continue →
-                    </a>
-                  )}
+              <div
+                key={doc.id}
+                className="flex items-center gap-3 rounded border p-3"
+                style={{ borderColor: "var(--color-border)" }}
+              >
+                <span className="shrink-0" style={{ color: "var(--color-accent-secondary)" }}>
+                  <DocumentIcon documentType={doc.document_type} className="h-6 w-6" />
                 </span>
-              </li>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">
+                    {DOCUMENT_LABELS[doc.document_type] ?? doc.document_type.replaceAll("_", " ")}
+                  </p>
+                  <StatusBadge status={doc.status} />
+                </div>
+                {DOCUMENT_WIZARD_PATHS[doc.document_type] && (
+                  <a
+                    href={`${DOCUMENT_WIZARD_PATHS[doc.document_type]}?plan=${plan.id}`}
+                    className="btn-secondary shrink-0 px-3 py-1 text-xs whitespace-nowrap"
+                  >
+                    Continue →
+                  </a>
+                )}
+              </div>
             ))}
-          </ul>
+          </div>
           <a
             href={`/wizard/household?plan=${plan.id}`}
             className="btn-primary mt-4 inline-block px-4 py-2 text-sm"

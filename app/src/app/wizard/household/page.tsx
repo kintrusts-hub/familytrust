@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
+import { WizardStepper } from "@/components/wizard-stepper";
 import {
   HouseholdForm,
   FamilyForm,
@@ -76,6 +77,8 @@ export default async function WizardHouseholdPage({
 
   return (
     <main className="space-y-8 p-8">
+      <WizardStepper current="household" planId={planId} />
+
       <div>
         <Link href="/dashboard" className="text-muted text-sm underline">
           ← Back to dashboard

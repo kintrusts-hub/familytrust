@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
+import { WizardStepper } from "@/components/wizard-stepper";
 import type { SpecialProvisionsAnswer } from "../special-provisions/actions";
 
 type PartyRow = {
@@ -134,6 +135,8 @@ export default async function WizardReviewPage({
 
   return (
     <main className="space-y-8 p-8">
+      <WizardStepper current="review" planId={planId} />
+
       <div>
         <Link
           href={`/wizard/special-provisions?plan=${planId}`}

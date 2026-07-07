@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
+import { WizardStepper } from "@/components/wizard-stepper";
 import { SpecialProvisionsForm } from "./special-provisions-form";
 import type { SpecialProvisionsAnswer } from "./actions";
 
@@ -33,6 +34,8 @@ export default async function WizardSpecialProvisionsPage({
 
   return (
     <main className="space-y-8 p-8">
+      <WizardStepper current="special-provisions" planId={planId} />
+
       <div>
         <Link href={`/wizard/beneficiary?plan=${planId}`} className="text-muted text-sm underline">
           ← Back to beneficiaries
