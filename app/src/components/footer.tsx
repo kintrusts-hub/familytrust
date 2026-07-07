@@ -1,13 +1,5 @@
 import Link from "next/link";
 
-// Empty until real profiles exist — the icon row below only renders entries
-// with a url set, so adding a link here is the entire integration step.
-const SOCIAL_LINKS: { name: string; url: string | null }[] = [
-  { name: "Twitter / X", url: null },
-  { name: "LinkedIn", url: null },
-  { name: "Facebook", url: null },
-];
-
 const ICON_PROPS = {
   viewBox: "0 0 24 24",
   fill: "none",
@@ -42,11 +34,24 @@ function FacebookIcon({ className }: { className?: string }) {
   );
 }
 
-const SOCIAL_ICONS: Record<string, (props: { className?: string }) => React.JSX.Element> = {
-  "Twitter / X": TwitterIcon,
-  LinkedIn: LinkedInIcon,
-  Facebook: FacebookIcon,
-};
+function YoutubeIcon({ className }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className} aria-hidden="true">
+      <rect x="3" y="6" width="18" height="12" rx="3" />
+      <path d="M10.5 9.5v5l4.5-2.5-4.5-2.5z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+// No real profiles yet — url stays null and the column renders these as
+// plain, non-clickable "coming soon" entries instead of dead external
+// links. Add a url here (and nothing else) once a profile exists.
+const SOCIAL_LINKS: { name: string; url: string | null; icon: (props: { className?: string }) => React.JSX.Element }[] = [
+  { name: "X", url: null, icon: TwitterIcon },
+  { name: "LinkedIn", url: null, icon: LinkedInIcon },
+  { name: "Facebook", url: null, icon: FacebookIcon },
+  { name: "YouTube", url: null, icon: YoutubeIcon },
+];
 
 const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] = [
   {
@@ -72,22 +77,20 @@ const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] =
     links: [
       { label: "Privacy Policy", href: "/privacy" },
       { label: "Terms of Service", href: "/terms" },
+      { label: "Cookie Policy", href: "/cookies" },
+      { label: "Data Policy", href: "/data-policy" },
     ],
   },
 ];
 
-const COMPLIANCE_NOTES = [
-  "One-time payments via Stripe — we never see or store your card details.",
-  "Delete your account and all of your data at any time.",
-  "This is a self-help tool, not a substitute for a lawyer.",
-];
-
 export function Footer() {
-  const activeSocial = SOCIAL_LINKS.filter((s): s is { name: string; url: string } => Boolean(s.url));
-
   return (
     <footer className="mt-auto" style={{ borderTop: "1px solid var(--color-border)" }}>
-      <div className="grid grid-cols-2 gap-8 px-6 py-10 text-sm sm:grid-cols-4">
+      {/* Same max-w-3xl + px-8 + mx-auto framing as the homepage's hero/
+          pricing sections, so the footer's column edges land exactly on
+          the same left/right bounds as the cards above, instead of the
+          footer stretching to the full shell width on its own. */}
+      <div className="mx-auto grid w-full max-w-3xl grid-cols-2 gap-8 px-8 py-10 text-sm sm:grid-cols-4">
         {COLUMNS.map((col) => (
           <div key={col.heading}>
             <h3 className="brand-heading mb-3 text-xs font-semibold tracking-wide uppercase">
@@ -106,44 +109,47 @@ export function Footer() {
         ))}
 
         <div>
-          <h3 className="brand-heading mb-3 text-xs font-semibold tracking-wide uppercase">
-            Security &amp; Compliance
-          </h3>
-          <ul className="text-muted space-y-2">
-            {COMPLIANCE_NOTES.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
+          <h3 className="brand-heading mb-3 text-xs font-semibold tracking-wide uppercase">Social</h3>
+          <ul className="space-y-2">
+            {SOCIAL_LINKS.map((social) => {
+              const Icon = social.icon;
+              const content = (
+                <span className="flex items-center gap-2">
+                  <Icon className="h-4 w-4" />
+                  {social.name}
+                </span>
+              );
+              return (
+                <li key={social.name}>
+                  {social.url ? (
+                    <a
+                      href={social.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-muted hover:underline"
+                    >
+                      {content}
+                    </a>
+                  ) : (
+                    <span className="text-muted inline-flex items-center gap-2 opacity-50" title="Coming soon">
+                      {content}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>
 
-      <div
-        className="text-muted flex flex-col gap-2 px-6 py-5 text-xs sm:flex-row sm:items-center sm:justify-between"
-        style={{ borderTop: "1px solid var(--color-border)" }}
-      >
-        <p>
-          © {new Date().getFullYear()} Kintrusts. Estate planning, Wills &amp; Trusts for all 50
-          states in USA.
-        </p>
-        {activeSocial.length > 0 && (
-          <div className="flex items-center gap-3">
-            {activeSocial.map((social) => {
-              const Icon = SOCIAL_ICONS[social.name];
-              return (
-                <a
-                  key={social.name}
-                  href={social.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={social.name}
-                  className="hover:opacity-70"
-                >
-                  <Icon className="h-4 w-4" />
-                </a>
-              );
-            })}
-          </div>
-        )}
+      <div style={{ borderTop: "1px solid var(--color-border)" }}>
+        <div className="text-muted mx-auto flex w-full max-w-3xl flex-col gap-2 px-8 py-5 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} Kintrusts. This is a self-help tool, not a substitute
+            for a lawyer.
+          </p>
+          <p>Estate planning, Wills &amp; Trusts for all 50 states in USA.</p>
+        </div>
       </div>
     </footer>
   );
