@@ -100,6 +100,9 @@ export async function saveHousehold(_prevState: ActionState, formData: FormData)
     fullName: String(formData.get("full_name") || ""),
     address: String(formData.get("address") || ""),
   };
+  const stateOfExecution = String(formData.get("state_of_execution") || "")
+    .trim()
+    .toUpperCase();
 
   const { error } = await supabase
     .from("intake_responses")
@@ -109,9 +112,18 @@ export async function saveHousehold(_prevState: ActionState, formData: FormData)
     );
   if (error) throw new Error(error.message);
 
-  await supabase.from("plans").update({ status: "in_progress" }).eq("id", planId);
+  // Editable here (not just at plan creation in dashboard/actions.ts
+  // startPlan) — a user who started under the wrong state previously had no
+  // way to fix it short of deleting the whole plan and losing everything
+  // else they'd entered.
+  const { error: planError } = await supabase
+    .from("plans")
+    .update({ status: "in_progress", state_of_execution: stateOfExecution })
+    .eq("id", planId);
+  if (planError) throw new Error(planError.message);
 
   revalidatePath("/wizard/household");
+  revalidatePath("/dashboard");
   return { success: true };
 }
 

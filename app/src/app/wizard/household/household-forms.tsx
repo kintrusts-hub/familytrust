@@ -9,10 +9,12 @@ export function HouseholdForm({
   planId,
   defaultFullName,
   defaultAddress,
+  defaultStateOfExecution,
 }: {
   planId: string;
   defaultFullName: string;
   defaultAddress: string;
+  defaultStateOfExecution: string;
 }) {
   const [state, formAction] = useActionState(saveHousehold, null);
 
@@ -38,6 +40,18 @@ export function HouseholdForm({
           defaultValue={defaultAddress}
           required
           className="field-input mt-1 w-full"
+        />
+      </label>
+
+      <label className="block text-sm">
+        State of execution (2-letter code)
+        <HelperText questionKey="state_of_execution" />
+        <input
+          name="state_of_execution"
+          defaultValue={defaultStateOfExecution}
+          required
+          maxLength={2}
+          className="field-input mt-1 w-24 uppercase"
         />
       </label>
 

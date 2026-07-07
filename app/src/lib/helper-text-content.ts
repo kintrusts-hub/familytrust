@@ -60,4 +60,6 @@ export const HELPER_TEXT: Record<string, string> = {
     "Artificial nutrition and hydration (a feeding tube or IV fluids) is sometimes treated as a separate decision from other life-sustaining treatment, since some people view it differently than mechanical ventilation or resuscitation. Stating a separate preference here avoids leaving that question to be inferred from your other answers.",
   organ_donation:
     "Organ and tissue donation preferences are sometimes also recorded with your state's driver's license registry or an organ donor registry — this document is one place to record that wish alongside your other health care preferences, but isn't a substitute for registering directly if your state offers that.",
+  state_of_execution:
+    "The state of execution is generally the state where you sign the will and where you're a resident — its laws govern how the will must be signed (e.g., how many witnesses) and how it's interpreted. If you move to a different state after signing, most wills remain valid, but it's worth having a local attorney confirm nothing about your state's requirements has changed. Changing this here updates which state's rules apply the next time you generate a draft — regenerate your documents after changing it.",
 };

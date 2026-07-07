@@ -29,6 +29,12 @@ export default async function WizardHouseholdPage({
     );
   }
 
+  const { data: plan } = await supabase
+    .from("plans")
+    .select("state_of_execution")
+    .eq("id", planId)
+    .maybeSingle();
+
   const { data: testatorResponse } = await supabase
     .from("intake_responses")
     .select("answer")
@@ -94,6 +100,7 @@ export default async function WizardHouseholdPage({
         planId={planId}
         defaultFullName={testator.fullName ?? ""}
         defaultAddress={testator.address ?? ""}
+        defaultStateOfExecution={plan?.state_of_execution ?? "IL"}
       />
 
       <FamilyForm
