@@ -20,15 +20,25 @@ export function getStripe(): Stripe {
 
 // WILLS_REQUIREMENTS.md §13: freemium unlock — free to complete the
 // questionnaire, pay once to unlock the final, watermark-free documents.
-// Amount is a placeholder pending an actual pricing decision.
-export const WILLS_BUNDLE_PRICE_CENTS = 12900;
+// One-time fee, decided pricing (not a placeholder).
+export const WILLS_BUNDLE_PRICE_CENTS = 4900;
+export const WILLS_BUNDLE_COUPLE_PRICE_CENTS = 9900;
 
 // TRUSTS_REQUIREMENTS.md §13: same freemium pattern, priced higher than
 // Wills — deed drafting/recording carries more per-state legal complexity
-// and liability. Also a placeholder pending an actual pricing decision.
-export const TRUSTS_BUNDLE_PRICE_CENTS = 19900;
+// and liability.
+export const TRUSTS_BUNDLE_PRICE_CENTS = 9900;
+export const TRUSTS_BUNDLE_COUPLE_PRICE_CENTS = 19900;
 
 export const BUNDLE_PRICE_CENTS: Record<string, number> = {
   wills_bundle: WILLS_BUNDLE_PRICE_CENTS,
   trusts_bundle: TRUSTS_BUNDLE_PRICE_CENTS,
+};
+
+// Couple pricing covers two household members' plans of the same bundle
+// type with a single payment — see the checkout route's partner-plan
+// detection for when this applies instead of the single price above.
+export const BUNDLE_COUPLE_PRICE_CENTS: Record<string, number> = {
+  wills_bundle: WILLS_BUNDLE_COUPLE_PRICE_CENTS,
+  trusts_bundle: TRUSTS_BUNDLE_COUPLE_PRICE_CENTS,
 };

@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import { verifySession } from "@/lib/dal";
-import { getStripe, BUNDLE_PRICE_CENTS } from "@/lib/stripe";
+import { getStripe, BUNDLE_PRICE_CENTS, BUNDLE_COUPLE_PRICE_CENTS } from "@/lib/stripe";
+import { findPartnerPlanId } from "@/lib/householdPricing";
 
 const BUNDLE_LABELS: Record<string, string> = {
   wills_bundle: "Wills bundle — final documents",
   trusts_bundle: "Trusts bundle — final documents",
+};
+
+const BUNDLE_COUPLE_LABELS: Record<string, string> = {
+  wills_bundle: "Wills bundle — final documents (couple)",
+  trusts_bundle: "Trusts bundle — final documents (couple)",
 };
 
 const BUNDLE_CANCEL_PATHS: Record<string, string> = {
@@ -23,14 +29,17 @@ export async function POST(request: Request) {
 
   const { data: plan, error: planError } = await supabase
     .from("plans")
-    .select("id, plan_type")
+    .select("id, plan_type, household_id, user_id")
     .eq("id", planId)
     .single();
   if (planError || !plan) {
     return NextResponse.json({ error: planError?.message ?? "Plan not found" }, { status: 404 });
   }
 
-  const amountCents = BUNDLE_PRICE_CENTS[plan.plan_type];
+  const partnerPlanId = await findPartnerPlanId(supabase, plan);
+  const amountCents = partnerPlanId
+    ? BUNDLE_COUPLE_PRICE_CENTS[plan.plan_type]
+    : BUNDLE_PRICE_CENTS[plan.plan_type];
   if (!amountCents) {
     return NextResponse.json({ error: `No price configured for ${plan.plan_type}` }, { status: 400 });
   }
@@ -40,6 +49,7 @@ export async function POST(request: Request) {
     .insert({
       user_id: user.id,
       plan_id: planId,
+      partner_plan_id: partnerPlanId,
       bundle_type: plan.plan_type,
       amount_cents: amountCents,
       status: "pending",
@@ -52,6 +62,7 @@ export async function POST(request: Request) {
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const cancelPath = BUNDLE_CANCEL_PATHS[plan.plan_type] ?? "/dashboard";
+  const labels = partnerPlanId ? BUNDLE_COUPLE_LABELS : BUNDLE_LABELS;
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     customer_email: user.email,
@@ -60,7 +71,7 @@ export async function POST(request: Request) {
         price_data: {
           currency: "usd",
           unit_amount: amountCents,
-          product_data: { name: BUNDLE_LABELS[plan.plan_type] ?? "Final documents" },
+          product_data: { name: labels[plan.plan_type] ?? "Final documents" },
         },
         quantity: 1,
       },

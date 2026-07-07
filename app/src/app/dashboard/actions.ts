@@ -6,6 +6,22 @@ import { verifySession } from "@/lib/dal";
 
 export type ActionState = { success: boolean } | null;
 
+// Every self-serve signup already gets a household of one at signup time
+// (0007_auto_household_on_signup.sql), so this almost always finds a row —
+// stamping it onto the new plan is what lets a linked spouse's matching
+// plan be detected later for couple pricing (see api/stripe/checkout).
+async function getHouseholdId(
+  supabase: Awaited<ReturnType<typeof verifySession>>["supabase"],
+  userId: string
+): Promise<string | null> {
+  const { data } = await supabase
+    .from("household_members")
+    .select("household_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  return data?.household_id ?? null;
+}
+
 const V1_DOCUMENT_TYPES = [
   "last_will",
   "durable_poa",
@@ -20,10 +36,16 @@ const V1_DOCUMENT_TYPES = [
 export async function startPlan(formData: FormData) {
   const { user, supabase } = await verifySession();
   const stateOfExecution = String(formData.get("state") || "IL").toUpperCase();
+  const householdId = await getHouseholdId(supabase, user.id);
 
   const { data: plan, error } = await supabase
     .from("plans")
-    .insert({ user_id: user.id, plan_type: "wills_bundle", state_of_execution: stateOfExecution })
+    .insert({
+      user_id: user.id,
+      household_id: householdId,
+      plan_type: "wills_bundle",
+      state_of_execution: stateOfExecution,
+    })
     .select()
     .single();
 
@@ -48,10 +70,16 @@ const TRUST_V1_DOCUMENT_TYPES = ["rlt", "pour_over_will", "certificate_of_trust"
 export async function startTrustPlan(formData: FormData) {
   const { user, supabase } = await verifySession();
   const stateOfExecution = String(formData.get("state") || "IL").toUpperCase();
+  const householdId = await getHouseholdId(supabase, user.id);
 
   const { data: plan, error } = await supabase
     .from("plans")
-    .insert({ user_id: user.id, plan_type: "trusts_bundle", state_of_execution: stateOfExecution })
+    .insert({
+      user_id: user.id,
+      household_id: householdId,
+      plan_type: "trusts_bundle",
+      state_of_execution: stateOfExecution,
+    })
     .select()
     .single();
 

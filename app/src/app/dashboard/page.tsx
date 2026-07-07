@@ -4,7 +4,8 @@ import { DeletePlanButton } from "./delete-plan-button";
 import { CheckoutButton } from "./checkout-button";
 import { DocumentIcon } from "@/components/document-icons";
 import { StatusBadge } from "@/components/status-badge";
-import { BUNDLE_PRICE_CENTS } from "@/lib/stripe";
+import { BUNDLE_PRICE_CENTS, BUNDLE_COUPLE_PRICE_CENTS } from "@/lib/stripe";
+import { findPartnerPlanId } from "@/lib/householdPricing";
 
 const formatPrice = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "usd" }).format(cents / 100);
@@ -78,13 +79,22 @@ export default async function DashboardPage() {
   const { data: plans } = await supabase
     .from("plans")
     .select(
-      "id, plan_type, state_of_execution, status, documents(id, document_type, status, document_versions(pdf_storage_key, version_number))"
+      "id, plan_type, state_of_execution, status, household_id, user_id, documents(id, document_type, status, document_versions(pdf_storage_key, version_number))"
     )
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
   const hasWillsPlan = plans?.some((p) => p.plan_type === "wills_bundle") ?? false;
   const hasTrustsPlan = plans?.some((p) => p.plan_type === "trusts_bundle") ?? false;
+
+  const partnerPlanIds = new Map<string, string | null>();
+  await Promise.all(
+    (plans ?? [])
+      .filter((p) => p.status !== "finalized")
+      .map(async (p) => {
+        partnerPlanIds.set(p.id, await findPartnerPlanId(supabase, p));
+      })
+  );
 
   const readyDocs = (plans ?? []).flatMap((p) => p.documents ?? []).filter((d) => d.status === "ready");
   const downloadUrls = new Map<string, string>();
@@ -223,12 +233,17 @@ export default async function DashboardPage() {
               Paid — final, watermark-free documents are ready to download above.
             </p>
           ) : (
-            BUNDLE_PRICE_CENTS[plan.plan_type] && (
-              <CheckoutButton
-                planId={plan.id}
-                label={`Unlock final documents — ${formatPrice(BUNDLE_PRICE_CENTS[plan.plan_type])}`}
-              />
-            )
+            (() => {
+              const isCouple = Boolean(partnerPlanIds.get(plan.id));
+              const cents = isCouple
+                ? BUNDLE_COUPLE_PRICE_CENTS[plan.plan_type]
+                : BUNDLE_PRICE_CENTS[plan.plan_type];
+              if (!cents) return null;
+              const label = isCouple
+                ? `Unlock final documents for both of you — ${formatPrice(cents)}`
+                : `Unlock final documents — ${formatPrice(cents)}`;
+              return <CheckoutButton planId={plan.id} label={label} />;
+            })()
           )}
         </div>
       ))}
