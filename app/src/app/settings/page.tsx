@@ -31,6 +31,12 @@ export default async function SettingsPage() {
         .eq("household_id", membership.household_id)
     : { count: null };
 
+  const { data: orders } = await supabase
+    .from("orders")
+    .select("id, bundle_type, amount_cents, currency, status, created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
   return (
     <main className="space-y-8 p-8">
       <div>
@@ -71,6 +77,33 @@ export default async function SettingsPage() {
             Invite
           </button>
         </form>
+      </div>
+
+      <div className="module-panel p-4">
+        <h2 className="brand-heading mb-2 text-sm font-semibold">Billing</h2>
+        {orders?.length ? (
+          <ul className="space-y-2 text-sm">
+            {orders.map((order) => (
+              <li key={order.id} className="flex items-center justify-between gap-3">
+                <span>
+                  {order.bundle_type.replaceAll("_", " ")} —{" "}
+                  {new Date(order.created_at).toLocaleDateString()}
+                </span>
+                <span className="flex items-center gap-3">
+                  <span>
+                    {new Intl.NumberFormat("en-US", {
+                      style: "currency",
+                      currency: order.currency.toUpperCase(),
+                    }).format(order.amount_cents / 100)}
+                  </span>
+                  <span className="text-muted text-xs uppercase">{order.status}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted text-sm">No orders yet.</p>
+        )}
       </div>
 
       <PasswordForm />
