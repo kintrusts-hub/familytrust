@@ -1,5 +1,6 @@
 import { verifySession } from "@/lib/dal";
 import { startPlan } from "./actions";
+import { DeletePlanButton } from "./delete-plan-button";
 
 // Document types with their own single-page wizard (as opposed to last_will,
 // which spans the multi-step /wizard/household chain and keeps its own
@@ -60,7 +61,10 @@ export default async function DashboardPage() {
               {plan.plan_type === "wills_bundle" ? "Wills bundle" : "Trusts bundle"} —{" "}
               {plan.state_of_execution}
             </h2>
-            <span className="text-muted text-xs uppercase">{plan.status}</span>
+            <span className="flex items-center gap-3">
+              <span className="text-muted text-xs uppercase">{plan.status}</span>
+              <DeletePlanButton planId={plan.id} />
+            </span>
           </div>
           <ul className="space-y-2 text-sm">
             {plan.documents?.map((doc) => (

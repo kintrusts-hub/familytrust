@@ -1,7 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
+
+export type ActionState = { success: boolean } | null;
 
 const V1_DOCUMENT_TYPES = [
   "last_will",
@@ -34,4 +37,45 @@ export async function startPlan(formData: FormData) {
   if (docsError) throw new Error(docsError.message);
 
   redirect(`/wizard/household?plan=${plan.id}`);
+}
+
+type PlanWithStorageKeys = {
+  id: string;
+  documents: { document_versions: { pdf_storage_key: string | null }[] }[] | null;
+};
+
+// Deletes a single plan immediately (no grace period — unlike account
+// deletion, this is a smaller-stakes, fully user-directed action on their
+// own data). Storage objects aren't relational, so cascading foreign keys
+// on plans/documents/document_versions never reach the actual PDF files —
+// those have to be removed explicitly, before the DB rows disappear along
+// with the storage_key values that name them.
+export async function deletePlan(_prevState: ActionState, formData: FormData): Promise<ActionState> {
+  const { user, supabase } = await verifySession();
+  const planId = String(formData.get("plan_id"));
+
+  const { data } = await supabase
+    .from("plans")
+    .select("id, documents(document_versions(pdf_storage_key))")
+    .eq("id", planId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const plan = data as unknown as PlanWithStorageKeys | null;
+  if (!plan) throw new Error("Plan not found");
+
+  const storageKeys = (plan.documents ?? [])
+    .flatMap((d) => d.document_versions ?? [])
+    .map((v) => v.pdf_storage_key)
+    .filter((key): key is string => Boolean(key));
+
+  if (storageKeys.length) {
+    const { error: removeError } = await supabase.storage.from("documents").remove(storageKeys);
+    if (removeError) throw new Error(removeError.message);
+  }
+
+  const { error } = await supabase.from("plans").delete().eq("id", planId).eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/dashboard");
+  return { success: true };
 }

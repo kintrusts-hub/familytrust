@@ -3,13 +3,14 @@ import { inviteHouseholdMember } from "@/lib/invite-actions";
 import { ProfileForm } from "./profile-form";
 import { PasswordForm } from "./password-form";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { DangerZone } from "./danger-zone";
 
 export default async function SettingsPage() {
   const { user, supabase } = await verifySession();
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("first_name, last_name, role, created_at")
+    .select("first_name, last_name, role, created_at, deletion_requested_at")
     .eq("id", user.id)
     .single();
 
@@ -125,6 +126,8 @@ export default async function SettingsPage() {
           </button>
         </form>
       </div>
+
+      <DangerZone deletionRequestedAt={profile?.deletion_requested_at ?? null} />
     </main>
   );
 }
