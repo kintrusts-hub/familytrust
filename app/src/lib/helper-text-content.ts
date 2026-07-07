@@ -48,4 +48,10 @@ export const HELPER_TEXT: Record<string, string> = {
     "A power of attorney can take effect immediately upon signing (a 'durable' power of attorney continues even if you later become incapacitated) or only spring into effect if you become incapacitated. An immediately-effective one avoids the delay and potential dispute involved in proving incapacity, but means your agent could act while you're still fully capable — a tradeoff worth thinking about based on how much you trust your agent. This is general information, not personalized legal advice.",
   hipaa_authorized_persons:
     "HIPAA generally prevents health care providers from sharing your medical information with anyone but you, even close family, without your written authorization. This form lets you name specific people — a spouse, adult child, or anyone else — who can get updates or records from your doctors, which is often needed quickly during a medical emergency rather than sorted out after the fact.",
+  healthcare_agent_selection:
+    "A health care agent (sometimes called a health care proxy) is the person you authorize to make medical decisions on your behalf if you're unable to make or communicate them yourself. People commonly choose someone who knows their values around medical care, is willing to advocate for those wishes even under pressure, and is realistically available when a decision needs to be made quickly.",
+  healthcare_powers:
+    "A health care power of attorney typically spells out which categories of medical decisions your agent can make, similar to how a financial power of attorney lists specific financial powers. Selecting only the categories you're comfortable with limits your agent's authority to those areas.",
+  healthcare_poa_durability:
+    "Unlike a financial power of attorney, which often takes effect immediately, a health care agent conventionally only steps in once you're unable to make or communicate your own medical decisions — since while you're able to, you'd simply speak for yourself. Some people prefer it take effect immediately anyway; this is general information, not personalized legal advice.",
 };
