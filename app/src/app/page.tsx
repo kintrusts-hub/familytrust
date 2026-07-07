@@ -45,11 +45,6 @@ export default function Home() {
   return (
     <main className="flex flex-1 flex-col">
       <section className="mx-auto flex max-w-3xl flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
-        <span
-          className="h-2.5 w-2.5 rounded-full"
-          style={{ background: "var(--color-thread)" }}
-          aria-hidden="true"
-        />
         <h1 className="brand-heading text-4xl font-semibold sm:text-5xl">Wills &amp; Trusts, made clear.</h1>
         <p className="text-muted max-w-md text-base">
           A guided questionnaire that produces your Last Will and Testament or Revocable Living
@@ -62,7 +57,7 @@ export default function Home() {
             Get started
           </Link>
           <Link href="/sign-in" className="text-sm underline">
-            Already have an account? Sign in
+            Sign In
           </Link>
         </div>
       </section>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/lib/dal";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { MobileNav } from "@/components/mobile-nav";
 
 // Server Component — reads auth state directly (not verifySession(), which
 // would redirect signed-out visitors away from public pages like the
@@ -23,12 +24,13 @@ export async function Header() {
   }
 
   return (
-    <header style={{ borderBottom: "1px solid var(--color-border)" }}>
+    <header className="relative" style={{ borderBottom: "1px solid var(--color-border)" }}>
       <div className="flex items-center justify-between px-6 py-4">
         <Link href="/" className="brand-heading text-xl font-semibold">
           Kintrusts
         </Link>
-        <nav className="flex items-center gap-5 text-sm">
+
+        <nav className="hidden items-center gap-5 text-sm sm:flex">
           <Link href="/learn" className="hover:underline">
             Learn
           </Link>
@@ -52,17 +54,17 @@ export async function Header() {
               </form>
             </>
           ) : (
-            <>
-              <Link href="/sign-in" className="hover:underline">
-                Sign in
-              </Link>
-              <Link href="/sign-up" className="btn-primary text-sm">
-                Sign up
-              </Link>
-            </>
+            <Link href="/sign-in" className="btn-primary text-sm">
+              Sign in
+            </Link>
           )}
           <ThemeToggle />
         </nav>
+
+        <div className="flex items-center gap-3 sm:hidden">
+          <ThemeToggle />
+          <MobileNav isAuthed={Boolean(user)} isAdmin={role === "admin"} signOutAction={signOut} />
+        </div>
       </div>
     </header>
   );
