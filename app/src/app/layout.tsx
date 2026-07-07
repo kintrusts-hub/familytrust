@@ -31,7 +31,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-dvh flex-col items-center px-3 py-6 sm:px-6 sm:py-10">
+      <body className="flex min-h-dvh flex-col items-center px-4 py-8 sm:px-10 sm:py-16">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {/* One shared bordered shell, same max-width on every page (public and
               private) — individual pages/components no longer set their own
