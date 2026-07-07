@@ -9,6 +9,7 @@ const DOCUMENT_WIZARD_PATHS: Record<string, string> = {
   durable_poa: "/wizard/poa",
   hipaa_authorization: "/wizard/hipaa",
   healthcare_poa: "/wizard/healthcare-poa",
+  advance_directive: "/wizard/advance-directive",
 };
 
 export default async function DashboardPage() {

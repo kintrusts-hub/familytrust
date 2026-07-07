@@ -54,4 +54,10 @@ export const HELPER_TEXT: Record<string, string> = {
     "A health care power of attorney typically spells out which categories of medical decisions your agent can make, similar to how a financial power of attorney lists specific financial powers. Selecting only the categories you're comfortable with limits your agent's authority to those areas.",
   healthcare_poa_durability:
     "Unlike a financial power of attorney, which often takes effect immediately, a health care agent conventionally only steps in once you're unable to make or communicate your own medical decisions — since while you're able to, you'd simply speak for yourself. Some people prefer it take effect immediately anyway; this is general information, not personalized legal advice.",
+  life_sustaining_treatment:
+    "This preference only applies in specific circumstances — typically when a doctor has determined you have a terminal condition or are permanently unconscious, and treatment would only prolong dying rather than lead to recovery. It doesn't affect ordinary medical care outside those circumstances. Comfort and pain-relief care are generally provided regardless of what you choose here.",
+  artificial_nutrition:
+    "Artificial nutrition and hydration (a feeding tube or IV fluids) is sometimes treated as a separate decision from other life-sustaining treatment, since some people view it differently than mechanical ventilation or resuscitation. Stating a separate preference here avoids leaving that question to be inferred from your other answers.",
+  organ_donation:
+    "Organ and tissue donation preferences are sometimes also recorded with your state's driver's license registry or an organ donor registry — this document is one place to record that wish alongside your other health care preferences, but isn't a substitute for registering directly if your state offers that.",
 };
