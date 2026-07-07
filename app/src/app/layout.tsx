@@ -21,8 +21,8 @@ const playfairDisplay = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Kintrusts — Wills, made clear",
-  description: "A guided, self-help way to create your Will and related documents.",
+  title: "Kintrusts — Wills & Trusts, made clear",
+  description: "A guided, self-help way to create your Will, Living Trust, and related documents.",
 };
 
 export default function RootLayout({
