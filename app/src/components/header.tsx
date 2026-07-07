@@ -29,6 +29,9 @@ export async function Header() {
           Kintrusts
         </Link>
         <nav className="flex items-center gap-5 text-sm">
+          <Link href="/learn" className="hover:underline">
+            Learn
+          </Link>
           {user ? (
             <>
               <Link href="/dashboard" className="hover:underline">
