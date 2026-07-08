@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/lib/dal";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MobileNav } from "@/components/mobile-nav";
+import { Logo } from "@/components/logo";
 
 // Server Component — reads auth state directly (not verifySession(), which
 // would redirect signed-out visitors away from public pages like the
@@ -26,9 +27,7 @@ export async function Header() {
   return (
     <header className="relative" style={{ borderBottom: "1px solid var(--color-border)" }}>
       <div className="flex items-center justify-between px-6 py-4">
-        <Link href="/" className="brand-heading text-xl font-semibold">
-          Kintrusts
-        </Link>
+        <Logo />
 
         <nav className="hidden items-center gap-5 text-sm sm:flex">
           <Link href="/learn" className="hover:underline">
