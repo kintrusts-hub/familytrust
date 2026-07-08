@@ -114,6 +114,68 @@ export default async function DashboardPage() {
     })
   );
 
+  // Distinguishes each bundle's "core" document(s) — generated together by
+  // its own multi-step questionnaire (the Last Will alone for Wills; the
+  // RLT + pour-over will + Certificate of Trust + Bill of Transfer for
+  // Trusts) — from the four individual, single-page-wizard documents
+  // (POA, Healthcare POA, Advance Directive, HIPAA) every bundle also
+  // includes, so the dashboard reads as "here's your actual will/trust"
+  // plus "here are your other documents" instead of one undifferentiated
+  // grid of equal-weight cards.
+  function renderDocCard(
+    doc: { id: string; document_type: string; status: string },
+    plan: { id: string; plan_type: string },
+    variant: "hero" | "default" = "default"
+  ) {
+    const isHero = variant === "hero";
+    return (
+      <div
+        key={doc.id}
+        className={`flex items-center gap-3 rounded border ${isHero ? "p-5" : "p-3"}`}
+        style={{ borderColor: "var(--color-border)" }}
+      >
+        <span className="shrink-0" style={{ color: "var(--color-accent-secondary)" }}>
+          <DocumentIcon documentType={doc.document_type} className={isHero ? "h-10 w-10" : "h-6 w-6"} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className={`truncate font-medium ${isHero ? "text-base" : "text-sm"}`}>
+            {DOCUMENT_LABELS[doc.document_type] ?? doc.document_type.replaceAll("_", " ")}
+          </p>
+          <StatusBadge status={doc.status} />
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {downloadUrls.has(doc.id) && (
+            <a
+              href={downloadUrls.get(doc.id)}
+              className="btn-secondary p-1.5"
+              title="Download PDF"
+              aria-label={`Download ${DOCUMENT_LABELS[doc.document_type] ?? doc.document_type}`}
+            >
+              <DownloadIcon className="h-4 w-4" />
+            </a>
+          )}
+          {DOCUMENT_WIZARD_PATHS[doc.document_type] ? (
+            <a
+              href={`${DOCUMENT_WIZARD_PATHS[doc.document_type]}?plan=${plan.id}`}
+              className="btn-secondary px-3 py-1 text-xs whitespace-nowrap"
+            >
+              Continue →
+            </a>
+          ) : (
+            BUNDLE_REVIEW_PATHS[plan.plan_type] && (
+              <a
+                href={`${BUNDLE_REVIEW_PATHS[plan.plan_type]}?plan=${plan.id}`}
+                className="btn-secondary px-3 py-1 text-xs whitespace-nowrap"
+              >
+                Review →
+              </a>
+            )
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <main className="space-y-4 p-8">
       <div className="mb-2">
@@ -174,54 +236,40 @@ export default async function DashboardPage() {
               <DeletePlanButton planId={plan.id} />
             </span>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {plan.documents?.map((doc) => (
-              <div
-                key={doc.id}
-                className="flex items-center gap-3 rounded border p-3"
-                style={{ borderColor: "var(--color-border)" }}
-              >
-                <span className="shrink-0" style={{ color: "var(--color-accent-secondary)" }}>
-                  <DocumentIcon documentType={doc.document_type} className="h-6 w-6" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">
-                    {DOCUMENT_LABELS[doc.document_type] ?? doc.document_type.replaceAll("_", " ")}
-                  </p>
-                  <StatusBadge status={doc.status} />
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {downloadUrls.has(doc.id) && (
-                    <a
-                      href={downloadUrls.get(doc.id)}
-                      className="btn-secondary p-1.5"
-                      title="Download PDF"
-                      aria-label={`Download ${DOCUMENT_LABELS[doc.document_type] ?? doc.document_type}`}
-                    >
-                      <DownloadIcon className="h-4 w-4" />
-                    </a>
-                  )}
-                  {DOCUMENT_WIZARD_PATHS[doc.document_type] ? (
-                    <a
-                      href={`${DOCUMENT_WIZARD_PATHS[doc.document_type]}?plan=${plan.id}`}
-                      className="btn-secondary px-3 py-1 text-xs whitespace-nowrap"
-                    >
-                      Continue →
-                    </a>
-                  ) : (
-                    BUNDLE_REVIEW_PATHS[plan.plan_type] && (
-                      <a
-                        href={`${BUNDLE_REVIEW_PATHS[plan.plan_type]}?plan=${plan.id}`}
-                        className="btn-secondary px-3 py-1 text-xs whitespace-nowrap"
-                      >
-                        Review →
-                      </a>
-                    )
-                  )}
-                </div>
+          {(() => {
+            const allDocs = plan.documents ?? [];
+            const coreDocs = allDocs.filter((d) => !DOCUMENT_WIZARD_PATHS[d.document_type]);
+            const individualDocs = allDocs.filter((d) => DOCUMENT_WIZARD_PATHS[d.document_type]);
+            const isWills = plan.plan_type === "wills_bundle";
+
+            return (
+              <div className="space-y-4">
+                {coreDocs.length > 0 && (
+                  <div>
+                    {!isWills && (
+                      <p className="text-muted mb-2 text-xs font-semibold tracking-wide uppercase">
+                        Your trust documents
+                      </p>
+                    )}
+                    <div className={isWills ? "space-y-3" : "grid grid-cols-1 gap-3 sm:grid-cols-2"}>
+                      {coreDocs.map((doc) => renderDocCard(doc, plan, isWills ? "hero" : "default"))}
+                    </div>
+                  </div>
+                )}
+
+                {individualDocs.length > 0 && (
+                  <div>
+                    <p className="text-muted mb-2 text-xs font-semibold tracking-wide uppercase">
+                      Individual documents
+                    </p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {individualDocs.map((doc) => renderDocCard(doc, plan, "default"))}
+                    </div>
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
+            );
+          })()}
           <a
             href={`${BUNDLE_QUESTIONNAIRE_PATHS[plan.plan_type] ?? "/wizard/household"}?plan=${plan.id}`}
             className="btn-primary mt-4 inline-block px-4 py-2 text-sm"
