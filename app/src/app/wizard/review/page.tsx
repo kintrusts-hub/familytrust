@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
 import { WizardStepper } from "@/components/wizard-stepper";
+import { GenerateDraftForm } from "../household/household-forms";
 import type { SpecialProvisionsAnswer } from "../special-provisions/actions";
 
 type PartyRow = {
@@ -18,9 +19,8 @@ type BequestRow = {
 
 // Plain-English recap of every earlier step (WILLS_REQUIREMENTS.md §11: "a
 // plain-English recap of all answers... so users can catch mistakes before
-// generating legal documents") — read-only, no forms of its own. Generation
-// itself still happens on the household step, which every step already
-// treats as the "generate a draft" destination.
+// generating legal documents"), plus the actual draft-generation control
+// at the bottom — mirrors the Trusts chain's trust-review page.
 export default async function WizardReviewPage({
   searchParams,
 }: {
@@ -64,10 +64,28 @@ export default async function WizardReviewPage({
 
   const { data: document } = await supabase
     .from("documents")
-    .select("id")
+    .select("id, status")
     .eq("plan_id", planId)
     .eq("document_type", "last_will")
     .maybeSingle();
+
+  const { data: latestVersion } = document
+    ? await supabase
+        .from("document_versions")
+        .select("document_code, pdf_storage_key")
+        .eq("document_id", document.id)
+        .order("version_number", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+
+  let downloadUrl: string | null = null;
+  if (latestVersion?.pdf_storage_key) {
+    const { data: signed } = await supabase.storage
+      .from("documents")
+      .createSignedUrl(latestVersion.pdf_storage_key, 60 * 10);
+    downloadUrl = signed?.signedUrl ?? null;
+  }
 
   const { data: partyRoles } = document
     ? await supabase
@@ -220,9 +238,12 @@ export default async function WizardReviewPage({
         </section>
       </div>
 
-      <Link href={`/wizard/household?plan=${planId}`} className="text-sm underline">
-        Go to household to generate your draft →
-      </Link>
+      <GenerateDraftForm
+        planId={planId}
+        status={document?.status ?? "not_started"}
+        downloadUrl={downloadUrl}
+        documentCode={latestVersion?.document_code}
+      />
     </main>
   );
 }
