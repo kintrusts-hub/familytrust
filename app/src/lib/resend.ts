@@ -18,12 +18,27 @@ function getResend(): Resend {
 
 const FROM_ADDRESS = process.env.RESEND_FROM_ADDRESS ?? "onboarding@resend.dev";
 
+// The Resend SDK's emails.send() resolves to { data, error } — it does NOT
+// throw for API-level failures (invalid/unverified from address, bad API
+// key, quota exceeded, etc.), only for actual network failures. Every
+// caller in this file needs to check .error itself and throw, or a failed
+// send silently looks like a success to everything downstream (the bug
+// that shipped initially — see git history).
+async function sendOrThrow(payload: Parameters<Resend["emails"]["send"]>[0]) {
+  const result = await getResend().emails.send(payload);
+  if (result.error) {
+    console.error("Resend send failed:", result.error);
+    throw new Error(result.error.message);
+  }
+  return result.data;
+}
+
 // WILLS_REQUIREMENTS.md §9: simple annual "review your documents" email.
 // Not wired to a scheduler yet — that needs a Vercel Cron job (or Supabase
 // scheduled function) calling this on a per-plan cadence, which is a
 // follow-on to this vertical slice, not built here.
 export async function sendReviewReminderEmail(to: string) {
-  return getResend().emails.send({
+  return sendOrThrow({
     from: FROM_ADDRESS,
     to,
     subject: "Time to review your estate plan",
@@ -32,7 +47,7 @@ export async function sendReviewReminderEmail(to: string) {
 }
 
 export async function sendOrderReceiptEmail(to: string, amountCents: number) {
-  return getResend().emails.send({
+  return sendOrThrow({
     from: FROM_ADDRESS,
     to,
     subject: "Your documents are ready",
@@ -45,7 +60,7 @@ const SUPPORT_ADDRESS = "support@kintrusts.com";
 // replyTo is the sender's own address, so support can just hit reply
 // instead of copy-pasting their email out of the message body.
 export async function sendContactMessage(params: { name: string; email: string; message: string }) {
-  return getResend().emails.send({
+  return sendOrThrow({
     from: FROM_ADDRESS,
     to: SUPPORT_ADDRESS,
     replyTo: params.email,
