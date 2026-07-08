@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { signInWithPassword, type AuthFormState } from "@/lib/auth-actions";
+import { Turnstile } from "@/components/turnstile";
 
 export default function SignInPage() {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(
@@ -29,6 +30,7 @@ export default function SignInPage() {
           placeholder="Password"
           className="field-input w-full"
         />
+        <Turnstile />
         {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
         <button disabled={pending} type="submit" className="btn-primary w-full">
           {pending ? "Signing in…" : "Sign in"}

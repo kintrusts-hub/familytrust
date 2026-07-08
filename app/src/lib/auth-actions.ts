@@ -39,11 +39,19 @@ export async function signInWithPassword(
 ): Promise<AuthFormState> {
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
+  // Populated by the Turnstile widget (components/turnstile.tsx) once
+  // solved. Supabase's Attack Protection setting is what actually verifies
+  // this against Cloudflare — this app never talks to Cloudflare directly.
+  const captchaToken = String(formData.get("cf-turnstile-response") || "");
 
   if (!email || !password) return { error: "Enter your email and password." };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken },
+  });
   if (error) return { error: error.message };
 
   await redirectToRoleHome(supabase, data.user.id);
