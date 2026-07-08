@@ -4,17 +4,22 @@ import type { createClient } from "@/lib/supabase/server";
 import { buildRltPdf } from "@/lib/templates/rltPdf";
 import { buildPourOverWillPdf } from "@/lib/templates/pourOverWillPdf";
 import { buildCertificateOfTrustPdf } from "@/lib/templates/certificateOfTrustPdf";
+import { buildBillOfTransferPdf } from "@/lib/templates/billOfTransferPdf";
 import type { GrantorAnswer } from "@/app/wizard/trust-grantor/actions";
 import type { TrustSpecialProvisionsAnswer } from "@/app/wizard/trust-special-provisions/actions";
 import type { TrustAssetsAnswer } from "@/app/wizard/trust-assets/actions";
 
 type DbClient = Awaited<ReturnType<typeof createClient>>;
 
-// TRUSTS_REQUIREMENTS.md §4/§5: the RLT, its pour-over will, and a
-// Certificate of Trust are never sold or generated separately — one call
-// produces all three document_versions rows, same as wizard/trust-review's
+// TRUSTS_REQUIREMENTS.md §4/§5/§7: the RLT, its pour-over will, a
+// Certificate of Trust, and a Bill of Transfer (general assignment of
+// personal property) are never sold or generated separately — one call
+// produces all four document_versions rows, same as wizard/trust-review's
 // interactive generateTrustDraft (isDraft: true) and the Stripe webhook's
-// post-payment regeneration (isDraft: false).
+// post-payment regeneration (isDraft: false). Healthcare POA/Durable POA/
+// Advance Directive/HIPAA are also part of the Trusts bundle but are
+// generated independently via their own single-page wizards, mirroring how
+// the Wills bundle already handles those four document types.
 export async function generateTrustBundleDocuments(
   supabase: DbClient,
   { planId, userId, isDraft }: { planId: string; userId: string; isDraft: boolean }
@@ -52,6 +57,16 @@ export async function generateTrustBundleDocuments(
     .single();
   if (certError || !certDocument) {
     throw new Error(certError?.message ?? "Certificate of trust document not found");
+  }
+
+  const { data: botDocument, error: botError } = await supabase
+    .from("documents")
+    .select("id")
+    .eq("plan_id", planId)
+    .eq("document_type", "personal_property_assignment")
+    .single();
+  if (botError || !botDocument) {
+    throw new Error(botError?.message ?? "Bill of transfer document not found");
   }
 
   const { data: grantorResponse } = await supabase
@@ -195,6 +210,19 @@ export async function generateTrustBundleDocuments(
     isDraft,
   });
 
+  const botDocumentCode = `BOT-${randomBytes(4).toString("hex")}`;
+  const botPdfBuffer = await buildBillOfTransferPdf({
+    data: {
+      grantorName,
+      trustName,
+      stateOfExecution: plan.state_of_execution,
+      trusteeName: initialTrusteeName || "[none named yet]",
+      assets,
+    },
+    documentCode: botDocumentCode,
+    isDraft,
+  });
+
   async function saveVersion(document: { id: string }, pdfBuffer: Buffer, documentCode: string) {
     const pdfHash = createHash("sha256").update(pdfBuffer).digest("hex");
     const storageKey = `${userId}/${document.id}/${documentCode}.pdf`;
@@ -226,4 +254,5 @@ export async function generateTrustBundleDocuments(
   await saveVersion(rltDocument, rltPdfBuffer, rltDocumentCode);
   await saveVersion(pourOverDocument, pourOverPdfBuffer, pourOverDocumentCode);
   await saveVersion(certDocument, certPdfBuffer, certDocumentCode);
+  await saveVersion(botDocument, botPdfBuffer, botDocumentCode);
 }

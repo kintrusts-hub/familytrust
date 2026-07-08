@@ -26,6 +26,7 @@ Living document. Updated as we brainstorm. Status markers: `[OPEN]` = needs a de
 - [DECIDED] **v1 = Revocable Living Trust (RLT) + matching Pour-over Will, bundled together (not sold separately).** RLT is the dominant consumer use case (probate avoidance, incapacity planning) and what every competitor leads with. The pour-over will is included automatically with every RLT purchase — offering it as optional risks a user skipping a document their plan doesn't actually work without (an RLT without a pour-over will leaves after-acquired/unfunded assets outside the trust's control).
 - [DECIDED] **Spendthrift provisions**: included as an optional clause within the RLT's distribution terms (§5/§6), not a standalone product — a checkbox-level choice, nearly free to add.
 - [DECIDED] **Certificate/Abstract of Trust**: included in v1 — a natural byproduct of already having the trust data, and practically necessary (banks/title companies ask for it during funding, §7).
+- [DECIDED] **Expanded v1 document set**: alongside RLT + Pour-over Will + Certificate of Trust, the Trusts bundle also includes a Bill of Transfer (general assignment of personal property, §7) and the same incapacity/healthcare document set the Wills bundle offers — Healthcare Power of Attorney, Advance Directive, Durable (financial) Power of Attorney, and HIPAA Authorization. A trust addresses probate avoidance and asset management, not incapacity healthcare decisions or day-to-day financial authority while alive and well, so trust customers need these documents just as much as will customers do; generated via the same single-page wizards/generators the Wills bundle already uses (bundle-agnostic principal-identity lookup), not duplicated code. Priced accordingly — see §13.
 - [DECIDED] **Deferred**: Testamentary Trust (overlaps more with the Wills module than Trusts — revisit as a future Wills extension, not Trusts v1); general Irrevocable Trusts (too tax/complexity-heavy for self-help v1); Charitable Trusts (CRT/CLT) — already out of scope (§12).
 - [DECIDED] **Special/Supplemental Needs Trust — attorney-gated, not self-served.** The downside of an error (loss of SSI/Medicaid benefits) is categorically worse than a flawed will or RLT. These users are routed to an attorney referral rather than a questionnaire, mirroring how the Wills module routes out high-net-worth/complex cases (see [[WILLS_REQUIREMENTS.md]] §12).
 
@@ -37,7 +38,7 @@ Living document. Updated as we brainstorm. Status markers: `[OPEN]` = needs a de
 5. Distribution terms: outright at death, staggered ages (e.g., 1/3 at 25/30/35), health-education-maintenance-support (HEMS) standard, discretionary distributions.
 6. Special provisions: minor/disabled beneficiary protections, spendthrift clause, no-contest clause.
 7. Asset schedule: list of assets intended to fund the trust (Schedule A).
-8. Document generation: trust agreement + pour-over will + certificate/abstract of trust.
+8. Document generation: trust agreement + pour-over will + certificate/abstract of trust + bill of transfer, plus Healthcare POA, Advance Directive, Durable POA, and HIPAA Authorization (§4).
 9. Funding instructions (critical — see §7).
 10. Storage & update path.
 
@@ -87,7 +88,7 @@ Living document. Updated as we brainstorm. Status markers: `[OPEN]` = needs a de
 ## 13. Monetization & Business Model
 - [DECIDED] Sold as a **separate bundle from Wills**, not automatically included, but cross-sold aggressively at natural moments — a Wills customer who indicates they own real estate gets prompted toward the trust decision-quiz (§2); a trust customer gets the pour-over will bundled in automatically (§4).
 - [DECIDED] Same freemium pattern as Wills for consistency: free intake, pay to unlock final signing-ready documents ([[WILLS_REQUIREMENTS.md]] §13).
-- [DECIDED] Priced **higher than the Wills bundle** — deed drafting and recording instructions carry real per-state legal complexity and liability that the will bundle doesn't.
+- [DECIDED] Priced **higher than the Wills bundle** — deed drafting and recording instructions carry real per-state legal complexity and liability that the will bundle doesn't; priced at $149 single / $299 couple to also reflect the expanded document set (§4), nearly triple the Wills bundle's document count.
 - [DECIDED] Combined discount offered if a household purchases both the Wills and Trusts bundles.
 
 ## 14. Open Questions Log

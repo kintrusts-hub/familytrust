@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, createHash } from "node:crypto";
 import type { createClient } from "@/lib/supabase/server";
 import { buildHipaaPdf } from "@/lib/templates/hipaaPdf";
+import { getPrincipalIdentity } from "@/lib/generation/principal";
 
 type DbClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -13,7 +14,7 @@ export async function generateHipaaDocument(
 ): Promise<void> {
   const { data: plan, error: planError } = await supabase
     .from("plans")
-    .select("id, state_of_execution")
+    .select("id, state_of_execution, plan_type")
     .eq("id", planId)
     .single();
   if (planError || !plan) throw new Error(planError?.message ?? "Plan not found");
@@ -26,13 +27,7 @@ export async function generateHipaaDocument(
     .single();
   if (documentError || !document) throw new Error(documentError?.message ?? "Document not found");
 
-  const { data: testatorResponse } = await supabase
-    .from("intake_responses")
-    .select("answer")
-    .eq("plan_id", planId)
-    .eq("question_key", "testator")
-    .maybeSingle();
-  const testator = (testatorResponse?.answer as { fullName?: string; address?: string }) ?? {};
+  const testator = await getPrincipalIdentity(supabase, planId, plan.plan_type);
 
   const { data: roles } = await supabase
     .from("document_party_roles")

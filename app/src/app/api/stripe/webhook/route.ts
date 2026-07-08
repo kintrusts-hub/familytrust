@@ -26,6 +26,10 @@ async function finalizePlan(supabase: ServiceClient, planId: string) {
   const genArgs = { planId, userId: plan.user_id, isDraft: false };
   if (plan.plan_type === "trusts_bundle") {
     await generateTrustBundleDocuments(supabase, genArgs);
+    await generateDurablePoaDocument(supabase, genArgs);
+    await generateHipaaDocument(supabase, genArgs);
+    await generateHealthcarePoaDocument(supabase, genArgs);
+    await generateAdvanceDirectiveDocument(supabase, genArgs);
   } else {
     await generateLastWillDocument(supabase, genArgs);
     await generateDurablePoaDocument(supabase, genArgs);

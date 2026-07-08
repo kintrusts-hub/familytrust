@@ -26,9 +26,12 @@ export const WILLS_BUNDLE_COUPLE_PRICE_CENTS = 9900;
 
 // TRUSTS_REQUIREMENTS.md §13: same freemium pattern, priced higher than
 // Wills — deed drafting/recording carries more per-state legal complexity
-// and liability.
-export const TRUSTS_BUNDLE_PRICE_CENTS = 9900;
-export const TRUSTS_BUNDLE_COUPLE_PRICE_CENTS = 19900;
+// and liability, and as of the bundle's document-set expansion (Healthcare
+// POA, Durable POA, Advance Directive, HIPAA Authorization, and a Bill of
+// Transfer added alongside the RLT/pour-over will/Certificate of Trust) it
+// also covers nearly triple the documents of the Wills bundle.
+export const TRUSTS_BUNDLE_PRICE_CENTS = 14900;
+export const TRUSTS_BUNDLE_COUPLE_PRICE_CENTS = 29900;
 
 export const BUNDLE_PRICE_CENTS: Record<string, number> = {
   wills_bundle: WILLS_BUNDLE_PRICE_CENTS,

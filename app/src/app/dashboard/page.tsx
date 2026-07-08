@@ -29,6 +29,7 @@ const DOCUMENT_LABELS: Record<string, string> = {
   rlt: "Revocable Living Trust",
   pour_over_will: "Pour-Over Will",
   certificate_of_trust: "Certificate of Trust",
+  personal_property_assignment: "Bill of Transfer",
 };
 
 // Each bundle's multi-step wizard chain has a different entry point.

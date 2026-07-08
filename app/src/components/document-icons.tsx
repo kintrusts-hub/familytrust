@@ -80,6 +80,15 @@ function CertificateIcon({ className }: { className?: string }) {
   );
 }
 
+function TransferIcon({ className }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className} aria-hidden="true">
+      <path d="M4 8h13M17 8l-3-3M17 8l-3 3" />
+      <path d="M20 16H7M7 16l3-3M7 16l3 3" />
+    </svg>
+  );
+}
+
 const DOCUMENT_ICONS: Record<string, (props: { className?: string }) => React.JSX.Element> = {
   last_will: WillIcon,
   durable_poa: PoaIcon,
@@ -89,6 +98,7 @@ const DOCUMENT_ICONS: Record<string, (props: { className?: string }) => React.JS
   rlt: TrustIcon,
   pour_over_will: WillIcon,
   certificate_of_trust: CertificateIcon,
+  personal_property_assignment: TransferIcon,
 };
 
 export function DocumentIcon({ documentType, className }: { documentType: string; className?: string }) {

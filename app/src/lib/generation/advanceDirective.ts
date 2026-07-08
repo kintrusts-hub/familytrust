@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, createHash } from "node:crypto";
 import type { createClient } from "@/lib/supabase/server";
 import { buildAdvanceDirectivePdf } from "@/lib/templates/advanceDirectivePdf";
+import { getPrincipalIdentity } from "@/lib/generation/principal";
 import type { AdvanceDirectiveAnswer } from "@/app/wizard/advance-directive/actions";
 
 type DbClient = Awaited<ReturnType<typeof createClient>>;
@@ -12,7 +13,7 @@ export async function generateAdvanceDirectiveDocument(
 ): Promise<void> {
   const { data: plan, error: planError } = await supabase
     .from("plans")
-    .select("id, state_of_execution")
+    .select("id, state_of_execution, plan_type")
     .eq("id", planId)
     .single();
   if (planError || !plan) throw new Error(planError?.message ?? "Plan not found");
@@ -25,13 +26,7 @@ export async function generateAdvanceDirectiveDocument(
     .single();
   if (documentError || !document) throw new Error(documentError?.message ?? "Document not found");
 
-  const { data: testatorResponse } = await supabase
-    .from("intake_responses")
-    .select("answer")
-    .eq("plan_id", planId)
-    .eq("question_key", "testator")
-    .maybeSingle();
-  const testator = (testatorResponse?.answer as { fullName?: string; address?: string }) ?? {};
+  const testator = await getPrincipalIdentity(supabase, planId, plan.plan_type);
 
   const { data: preferencesResponse } = await supabase
     .from("intake_responses")

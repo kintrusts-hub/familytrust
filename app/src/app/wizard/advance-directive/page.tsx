@@ -66,8 +66,8 @@ export default async function WizardAdvanceDirectivePage({
           Advance Directive (Living Will)
         </h1>
         <p className="text-muted text-sm">
-          Your name and address come from the Wills bundle&apos;s household step, so you don&apos;t
-          need to re-enter them here. These preferences state your own wishes directly — separate
+          Your name and address come from the identity step you already completed for this plan,
+          so you don&apos;t need to re-enter them here. These preferences state your own wishes directly — separate
           from naming a health care agent, which is what the Healthcare Power of Attorney is for.
         </p>
       </div>

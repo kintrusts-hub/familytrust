@@ -62,10 +62,22 @@ export async function startPlan(formData: FormData) {
 }
 
 // TRUSTS_REQUIREMENTS.md §4: v1 = Revocable Living Trust bundled with its
-// pour-over will and a Certificate of Trust — never sold/generated
-// separately, so all three document rows are created together here exactly
-// like the wills bundle's five.
-const TRUST_V1_DOCUMENT_TYPES = ["rlt", "pour_over_will", "certificate_of_trust"] as const;
+// pour-over will, a Certificate of Trust, and a Bill of Transfer (folded
+// together via lib/generation/trustBundle.ts), plus the same incapacity/
+// healthcare documents the Wills bundle offers (Durable POA, Healthcare
+// POA, Advance Directive, HIPAA Authorization) generated independently via
+// their own single-page wizards — all eight document rows are created
+// together here so every card appears on the dashboard from the start.
+const TRUST_V1_DOCUMENT_TYPES = [
+  "rlt",
+  "pour_over_will",
+  "certificate_of_trust",
+  "personal_property_assignment",
+  "durable_poa",
+  "healthcare_poa",
+  "advance_directive",
+  "hipaa_authorization",
+] as const;
 
 export async function startTrustPlan(formData: FormData) {
   const { user, supabase } = await verifySession();

@@ -87,8 +87,8 @@ export default async function WizardHealthcarePoaPage({
         </Link>
         <h1 className="brand-heading mb-1 mt-2 text-xl font-semibold">Healthcare Power of Attorney</h1>
         <p className="text-muted text-sm">
-          Your name and address come from the Wills bundle&apos;s household step, so you don&apos;t
-          need to re-enter them here.
+          Your name and address come from the identity step you already completed for this plan,
+          so you don&apos;t need to re-enter them here.
         </p>
       </div>
 

@@ -23,6 +23,7 @@ const DOCUMENT_TYPES = [
   { type: "rlt", label: "Revocable Living Trust" },
   { type: "pour_over_will", label: "Pour-Over Will" },
   { type: "certificate_of_trust", label: "Certificate of Trust" },
+  { type: "personal_property_assignment", label: "Bill of Transfer" },
 ] as const;
 
 const DISTRIBUTION_LABELS: Record<string, string> = {
@@ -169,8 +170,10 @@ export default async function WizardTrustReviewPage({
         </Link>
         <h1 className="brand-heading mb-1 mt-2 text-xl font-semibold">Review — Step 6</h1>
         <p className="text-muted text-sm">
-          Check everything below, then generate your draft. This produces all three documents
-          together — the trust, its pour-over will, and a Certificate of Trust.
+          Check everything below, then generate your draft. This produces all four documents
+          together — the trust, its pour-over will, a Certificate of Trust, and a Bill of Transfer
+          for personal property. Your Healthcare POA, Advance Directive, Durable POA, and HIPAA
+          Authorization each have their own card on the dashboard.
         </p>
       </div>
 

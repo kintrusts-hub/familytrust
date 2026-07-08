@@ -20,7 +20,8 @@ const BUNDLES = [
   },
   {
     name: "Trusts bundle",
-    documents: "Revocable Living Trust, Pour-Over Will, Certificate of Trust",
+    documents:
+      "Living Trust, Pour-Over Will, Certificate of Trust, Bill of Transfer, Healthcare POA, Advance Directive, Durable POA, HIPAA Authorization",
     single: TRUSTS_BUNDLE_PRICE_CENTS,
     couple: TRUSTS_BUNDLE_COUPLE_PRICE_CENTS,
   },

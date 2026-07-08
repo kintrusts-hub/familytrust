@@ -34,7 +34,7 @@ export function GenerateDraftForm({
       </ul>
       <div className="flex items-center gap-2">
         <SubmitButton pendingText="Generating…">
-          Generate draft Trust bundle (3 PDFs)
+          Generate draft Trust bundle (4 PDFs)
         </SubmitButton>
         {state?.success && <span className="text-sm text-green-700">Generated.</span>}
       </div>
