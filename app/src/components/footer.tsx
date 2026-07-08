@@ -59,7 +59,7 @@ const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] =
     links: [
       { label: "Wills bundle", href: "/learn/what-is-a-will" },
       { label: "Trusts bundle", href: "/learn/what-is-a-trust" },
-      { label: "Pricing", href: "/#pricing" },
+      { label: "Pricing", href: "/pricing" },
       { label: "Get started", href: "/sign-up" },
     ],
   },

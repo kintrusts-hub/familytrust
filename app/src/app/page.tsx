@@ -89,6 +89,11 @@ export default function Home() {
             </div>
           ))}
         </div>
+        <p className="mt-4 text-center text-sm">
+          <Link href="/pricing" className="underline">
+            See full pricing details and what&apos;s included →
+          </Link>
+        </p>
       </section>
 
       <section className="grid w-full gap-4 px-8 pb-16 sm:grid-cols-3">

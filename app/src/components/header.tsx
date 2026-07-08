@@ -33,6 +33,9 @@ export async function Header() {
           <Link href="/learn" className="hover:underline">
             Learn
           </Link>
+          <Link href="/pricing" className="hover:underline">
+            Pricing
+          </Link>
           {user ? (
             <>
               <Link href="/dashboard" className="hover:underline">

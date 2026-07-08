@@ -67,6 +67,9 @@ export function MobileNav({
           <Link href="/learn" className="py-2" onClick={close}>
             Learn
           </Link>
+          <Link href="/pricing" className="py-2" onClick={close}>
+            Pricing
+          </Link>
           {isAuthed ? (
             <>
               <Link href="/dashboard" className="py-2" onClick={close}>
