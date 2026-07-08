@@ -52,7 +52,15 @@ export async function signInWithPassword(
     password,
     options: { captchaToken },
   });
-  if (error) return { error: error.message };
+  if (error) {
+    // Turnstile's token can still expire between the button becoming
+    // enabled (see components/turnstile.tsx) and this request landing —
+    // Supabase's raw message for that isn't something a user can act on.
+    if (error.message.toLowerCase().includes("captcha")) {
+      return { error: "Verification expired — refresh the page and try again." };
+    }
+    return { error: error.message };
+  }
 
   await redirectToRoleHome(supabase, data.user.id);
 }
