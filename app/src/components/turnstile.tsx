@@ -33,10 +33,38 @@ export type TurnstileStatus = "pending" | "ready" | "error";
 export function Turnstile({ onStatusChange }: { onStatusChange?: (status: TurnstileStatus) => void }) {
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const containerRef = useRef<HTMLDivElement>(null);
-  const [scriptLoaded, setScriptLoaded] = useState(false);
+  // Checked synchronously rather than waiting on Script's onLoad: sign-out
+  // (lib/dal.ts) redirects to /sign-in via Next's client-side router, not a
+  // full page reload, so on a return visit within the same document the
+  // <script> tag from the earlier visit is already loaded and won't fire
+  // onLoad again for this freshly mounted component — leaving the widget
+  // stuck at "Verifying…" forever until a hard refresh. Polling covers the
+  // genuine first-load case where the script is still in flight.
+  const [scriptReady, setScriptReady] = useState(
+    () => typeof window !== "undefined" && Boolean(window.turnstile)
+  );
 
   useEffect(() => {
-    if (!scriptLoaded || !siteKey || !containerRef.current || !window.turnstile) return;
+    if (scriptReady) return;
+    let attempts = 0;
+    const interval = setInterval(() => {
+      attempts += 1;
+      if (window.turnstile) {
+        setScriptReady(true);
+        clearInterval(interval);
+      } else if (attempts >= 80) {
+        // ~8s of polling with no script — treat as a load failure rather
+        // than leaving the button disabled forever.
+        clearInterval(interval);
+        onStatusChange?.("error");
+      }
+    }, 100);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scriptReady]);
+
+  useEffect(() => {
+    if (!scriptReady || !siteKey || !containerRef.current || !window.turnstile) return;
 
     const widgetId = window.turnstile.render(containerRef.current, {
       sitekey: siteKey,
@@ -50,7 +78,7 @@ export function Turnstile({ onStatusChange }: { onStatusChange?: (status: Turnst
       window.turnstile?.remove(widgetId);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scriptLoaded, siteKey]);
+  }, [scriptReady, siteKey]);
 
   if (!siteKey) {
     if (process.env.NODE_ENV !== "production") {
@@ -61,11 +89,7 @@ export function Turnstile({ onStatusChange }: { onStatusChange?: (status: Turnst
 
   return (
     <>
-      <Script
-        src="https://challenges.cloudflare.com/turnstile/v0/api.js"
-        strategy="afterInteractive"
-        onLoad={() => setScriptLoaded(true)}
-      />
+      <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
       <div ref={containerRef} />
     </>
   );
