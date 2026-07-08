@@ -39,3 +39,17 @@ export async function sendOrderReceiptEmail(to: string, amountCents: number) {
     text: `Payment received: $${(amountCents / 100).toFixed(2)}. Your final, signing-ready documents are available in your dashboard.`,
   });
 }
+
+const SUPPORT_ADDRESS = "support@kintrusts.com";
+
+// replyTo is the sender's own address, so support can just hit reply
+// instead of copy-pasting their email out of the message body.
+export async function sendContactMessage(params: { name: string; email: string; message: string }) {
+  return getResend().emails.send({
+    from: FROM_ADDRESS,
+    to: SUPPORT_ADDRESS,
+    replyTo: params.email,
+    subject: `Contact form: ${params.name}`,
+    text: `From: ${params.name} <${params.email}>\n\n${params.message}`,
+  });
+}

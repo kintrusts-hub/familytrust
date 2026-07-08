@@ -114,8 +114,14 @@ export default function PrivacyPolicyPage() {
           <h2 className="brand-heading mb-2 text-xl font-semibold">10. Contact Us</h2>
           <p>
             Questions about this policy can be sent to{" "}
-            <span className="underline">support@kintrusts.com</span> (placeholder — to be
-            confirmed).
+            <a href="mailto:support@kintrusts.com" className="underline">
+              support@kintrusts.com
+            </a>{" "}
+            or through our{" "}
+            <a href="/contact" className="underline">
+              contact page
+            </a>
+            .
           </p>
         </section>
       </div>
