@@ -232,7 +232,7 @@ export default async function DashboardPage() {
               {plan.state_of_execution}
             </h2>
             <span className="flex items-center gap-3">
-              <span className="text-muted text-xs uppercase">{plan.status}</span>
+              <StatusBadge status={plan.status} />
               <DeletePlanButton planId={plan.id} />
             </span>
           </div>
@@ -251,6 +251,12 @@ export default async function DashboardPage() {
                         Your trust documents
                       </p>
                     )}
+                    <a
+                      href={`${BUNDLE_QUESTIONNAIRE_PATHS[plan.plan_type] ?? "/wizard/household"}?plan=${plan.id}`}
+                      className="btn-primary mb-3 inline-block px-4 py-2 text-sm"
+                    >
+                      Continue Questionnaire →
+                    </a>
                     <div className={isWills ? "space-y-3" : "grid grid-cols-1 gap-3 sm:grid-cols-2"}>
                       {coreDocs.map((doc) => renderDocCard(doc, plan, isWills ? "hero" : "default"))}
                     </div>
@@ -270,12 +276,6 @@ export default async function DashboardPage() {
               </div>
             );
           })()}
-          <a
-            href={`${BUNDLE_QUESTIONNAIRE_PATHS[plan.plan_type] ?? "/wizard/household"}?plan=${plan.id}`}
-            className="btn-primary mt-4 inline-block px-4 py-2 text-sm"
-          >
-            Continue Questionnaire →
-          </a>
 
           {plan.status === "finalized" ? (
             <p className="text-muted mt-4 text-sm">

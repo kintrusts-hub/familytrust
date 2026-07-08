@@ -13,7 +13,7 @@ export function DeletePlanButton({ planId }: { planId: string }) {
       <ConfirmSubmitButton
         confirmMessage="Delete this plan and all of its documents? This can't be undone."
         pendingText="Deleting…"
-        className="text-muted text-xs underline"
+        className="rounded border border-red-400 px-3 py-1 text-xs whitespace-nowrap text-red-700 hover:bg-red-50"
       >
         Delete plan
       </ConfirmSubmitButton>
