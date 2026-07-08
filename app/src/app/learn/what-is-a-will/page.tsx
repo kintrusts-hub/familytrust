@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { WILLS_BUNDLE_PRICE_CENTS } from "@/lib/stripe";
 
 export const metadata: Metadata = {
-  title: "What Is a Will? | Kintrusts",
+  title: "What Is a Will? | KinTrusts",
   description:
     "What a last will and testament actually does, what happens if you die without one, and what's included in a Wills bundle.",
 };
@@ -120,7 +120,7 @@ export default function WhatIsAWillPage() {
       </div>
 
       <p className="text-muted text-xs">
-        This is general information, not personalized legal advice. Rules vary by state — Kintrusts
+        This is general information, not personalized legal advice. Rules vary by state — KinTrusts
         applies your state&apos;s specific requirements when you build your documents.
       </p>
     </main>

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Kintrusts",
-  description: "How Kintrusts collects, uses, and protects your information.",
+  title: "Privacy Policy | KinTrusts",
+  description: "How KinTrusts collects, uses, and protects your information.",
 };
 
 export default function PrivacyPolicyPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 p-8">
       <div className="mb-8 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-        <strong>Draft — pending legal review.</strong> This page describes how Kintrusts is built
+        <strong>Draft — pending legal review.</strong> This page describes how KinTrusts is built
         to handle data today, but hasn&apos;t been reviewed by counsel and isn&apos;t yet in
         effect as a binding policy. Contact details below are placeholders pending confirmation.
       </div>
@@ -21,7 +21,7 @@ export default function PrivacyPolicyPage() {
         <section>
           <h2 className="brand-heading mb-2 text-xl font-semibold">1. Introduction</h2>
           <p>
-            Kintrusts (&ldquo;we,&rdquo; &ldquo;us&rdquo;) provides a guided, self-help tool for
+            KinTrusts (&ldquo;we,&rdquo; &ldquo;us&rdquo;) provides a guided, self-help tool for
             creating wills, trusts, and related estate-planning documents. This policy explains
             what information we collect when you use our service, how we use it, and the choices
             you have.
@@ -102,7 +102,7 @@ export default function PrivacyPolicyPage() {
 
         <section>
           <h2 className="brand-heading mb-2 text-xl font-semibold">8. Children&apos;s Privacy</h2>
-          <p>Kintrusts is intended for adults creating their own estate-planning documents and is not directed to children under 18.</p>
+          <p>KinTrusts is intended for adults creating their own estate-planning documents and is not directed to children under 18.</p>
         </section>
 
         <section>

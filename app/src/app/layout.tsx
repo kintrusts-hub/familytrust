@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Kintrusts — Wills & Trusts, made clear",
+  title: "KinTrusts — Wills & Trusts, made clear",
   description: "A guided, self-help way to create your Will, Living Trust, and related documents.",
 };
 

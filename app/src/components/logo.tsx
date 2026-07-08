@@ -12,7 +12,7 @@ export function Logo({ className }: { className?: string }) {
         <rect x="13" y="13" width="20" height="6" fill="var(--color-accent)" transform="rotate(-38.7 13 16)" />
         <rect x="13" y="13" width="20" height="6" fill="var(--color-accent)" transform="rotate(38.7 13 16)" />
       </svg>
-      <span className="brand-heading text-xl font-semibold">Kintrusts</span>
+      <span className="brand-heading text-xl font-semibold">KinTrusts</span>
     </Link>
   );
 }

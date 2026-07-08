@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { TRUSTS_BUNDLE_PRICE_CENTS } from "@/lib/stripe";
 
 export const metadata: Metadata = {
-  title: "What Is a Living Trust? | Kintrusts",
+  title: "What Is a Living Trust? | KinTrusts",
   description:
     "What a revocable living trust actually does, what's included in a Trusts bundle, and the one step that makes or breaks it.",
 };
@@ -115,7 +115,7 @@ export default function WhatIsATrustPage() {
       </div>
 
       <p className="text-muted text-xs">
-        This is general information, not personalized legal advice. Rules vary by state — Kintrusts
+        This is general information, not personalized legal advice. Rules vary by state — KinTrusts
         applies your state&apos;s specific requirements when you build your documents.
       </p>
     </main>

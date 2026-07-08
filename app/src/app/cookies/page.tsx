@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Cookie Policy | Kintrusts",
-  description: "What cookies and local storage Kintrusts uses, and why.",
+  title: "Cookie Policy | KinTrusts",
+  description: "What cookies and local storage KinTrusts uses, and why.",
 };
 
 export default function CookiePolicyPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 p-8">
       <div className="mb-8 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-        <strong>Draft — pending legal review.</strong> This page describes how Kintrusts is built
+        <strong>Draft — pending legal review.</strong> This page describes how KinTrusts is built
         to use cookies today, but hasn&apos;t been reviewed by counsel and isn&apos;t yet in
         effect as a binding policy.
       </div>
@@ -21,8 +21,8 @@ export default function CookiePolicyPage() {
         <section>
           <h2 className="brand-heading mb-2 text-xl font-semibold">1. What This Covers</h2>
           <p>
-            This page explains the cookies and browser storage Kintrusts uses. We keep this list
-            deliberately short — Kintrusts doesn&apos;t run advertising or third-party tracking of
+            This page explains the cookies and browser storage KinTrusts uses. We keep this list
+            deliberately short — KinTrusts doesn&apos;t run advertising or third-party tracking of
             any kind.
           </p>
         </section>

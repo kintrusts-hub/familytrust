@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Learn — Wills & Trusts Explained | Kintrusts",
+  title: "Learn — Wills & Trusts Explained | KinTrusts",
   description:
     "Plain-language explanations of wills, living trusts, and the documents that go with each — no jargon, no upsell.",
 };

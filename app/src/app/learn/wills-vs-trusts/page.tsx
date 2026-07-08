@@ -6,7 +6,7 @@ import {
 } from "@/lib/stripe";
 
 export const metadata: Metadata = {
-  title: "Will vs. Trust: Which Do You Need? | Kintrusts",
+  title: "Will vs. Trust: Which Do You Need? | KinTrusts",
   description:
     "The real differences between a will and a living trust, when each one makes sense, and why many people end up with both.",
 };
@@ -117,7 +117,7 @@ export default function WillsVsTrustsPage() {
       </div>
 
       <p className="text-muted text-xs">
-        This is general information, not personalized legal advice. Rules vary by state — Kintrusts
+        This is general information, not personalized legal advice. Rules vary by state — KinTrusts
         applies your state&apos;s specific requirements when you build your documents.
       </p>
     </main>

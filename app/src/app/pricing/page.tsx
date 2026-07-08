@@ -9,7 +9,7 @@ import {
 } from "@/lib/stripe";
 
 export const metadata: Metadata = {
-  title: "Pricing | Kintrusts",
+  title: "Pricing | KinTrusts",
   description:
     "Compare the Wills bundle and Trusts bundle, see exactly which documents each one includes, and what single and couple pricing costs.",
 };

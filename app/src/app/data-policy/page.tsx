@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Data Policy | Kintrusts",
-  description: "What data Kintrusts processes, who processes it, and how it's retained and secured.",
+  title: "Data Policy | KinTrusts",
+  description: "What data KinTrusts processes, who processes it, and how it's retained and secured.",
 };
 
 export default function DataPolicyPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 p-8">
       <div className="mb-8 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-        <strong>Draft — pending legal review.</strong> This page describes how Kintrusts is built
+        <strong>Draft — pending legal review.</strong> This page describes how KinTrusts is built
         to handle data today, but hasn&apos;t been reviewed by counsel and isn&apos;t yet in
         effect as a binding policy. It complements, and shouldn&apos;t be read in place of, our{" "}
         <a href="/privacy" className="underline">
@@ -26,7 +26,7 @@ export default function DataPolicyPage() {
           <h2 className="brand-heading mb-2 text-xl font-semibold">1. Scope</h2>
           <p>
             This page describes, at a more technical level than our Privacy Policy, the
-            categories of data Kintrusts processes, who processes it on our behalf, and how long
+            categories of data KinTrusts processes, who processes it on our behalf, and how long
             it&apos;s retained.
           </p>
         </section>

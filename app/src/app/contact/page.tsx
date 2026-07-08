@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { ContactForm } from "./contact-form";
 
 export const metadata: Metadata = {
-  title: "Contact Us | Kintrusts",
-  description: "Get in touch with the Kintrusts team.",
+  title: "Contact Us | KinTrusts",
+  description: "Get in touch with the KinTrusts team.",
 };
 
 export default function ContactPage() {

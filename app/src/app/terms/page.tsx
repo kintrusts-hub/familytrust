@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | Kintrusts",
-  description: "The terms that govern your use of Kintrusts.",
+  title: "Terms of Service | KinTrusts",
+  description: "The terms that govern your use of KinTrusts.",
 };
 
 export default function TermsOfServicePage() {
@@ -21,7 +21,7 @@ export default function TermsOfServicePage() {
         <section>
           <h2 className="brand-heading mb-2 text-xl font-semibold">1. Acceptance of Terms</h2>
           <p>
-            By creating an account or using Kintrusts, you agree to these terms. If you don&apos;t
+            By creating an account or using KinTrusts, you agree to these terms. If you don&apos;t
             agree, please don&apos;t use the service.
           </p>
         </section>
@@ -29,8 +29,8 @@ export default function TermsOfServicePage() {
         <section>
           <h2 className="brand-heading mb-2 text-xl font-semibold">2. Description of Service</h2>
           <p>
-            Kintrusts is a self-help tool that guides you through creating your own estate-planning
-            documents. Kintrusts is not a law firm, does not provide legal advice, and using it
+            KinTrusts is a self-help tool that guides you through creating your own estate-planning
+            documents. KinTrusts is not a law firm, does not provide legal advice, and using it
             does not create an attorney-client relationship. The documents you generate are based
             on the information you provide — you&apos;re responsible for reviewing them and, where
             appropriate, having them reviewed by a licensed attorney in your state.
@@ -39,7 +39,7 @@ export default function TermsOfServicePage() {
 
         <section>
           <h2 className="brand-heading mb-2 text-xl font-semibold">3. Eligibility</h2>
-          <p>You must be at least 18 years old and legally able to enter into a binding contract to use Kintrusts.</p>
+          <p>You must be at least 18 years old and legally able to enter into a binding contract to use KinTrusts.</p>
         </section>
 
         <section>
@@ -62,7 +62,7 @@ export default function TermsOfServicePage() {
         <section>
           <h2 className="brand-heading mb-2 text-xl font-semibold">6. Intellectual Property</h2>
           <p>
-            The Kintrusts questionnaire, templates, and site are our property. The documents
+            The KinTrusts questionnaire, templates, and site are our property. The documents
             generated from your own answers belong to you.
           </p>
         </section>
@@ -70,7 +70,7 @@ export default function TermsOfServicePage() {
         <section>
           <h2 className="brand-heading mb-2 text-xl font-semibold">7. No Legal Advice</h2>
           <p>
-            Nothing on Kintrusts constitutes legal advice. Laws vary by state and change over
+            Nothing on KinTrusts constitutes legal advice. Laws vary by state and change over
             time. For complex situations, or if you&apos;re unsure whether a document meets your
             needs, consult a licensed attorney in your state.
           </p>
@@ -79,8 +79,8 @@ export default function TermsOfServicePage() {
         <section>
           <h2 className="brand-heading mb-2 text-xl font-semibold">8. Disclaimer &amp; Limitation of Liability</h2>
           <p>
-            Kintrusts is provided &ldquo;as is,&rdquo; without warranties of any kind. To the
-            fullest extent permitted by law, Kintrusts isn&apos;t liable for indirect, incidental,
+            KinTrusts is provided &ldquo;as is,&rdquo; without warranties of any kind. To the
+            fullest extent permitted by law, KinTrusts isn&apos;t liable for indirect, incidental,
             or consequential damages arising from your use of the service.
           </p>
         </section>
