@@ -221,7 +221,7 @@ export default async function WizardReviewPage({
       </div>
 
       <Link href={`/wizard/household?plan=${planId}`} className="text-sm underline">
-        ← Back to household to generate your draft
+        Go to household to generate your draft →
       </Link>
     </main>
   );

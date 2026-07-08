@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
 import { TrustWizardStepper } from "@/components/trust-wizard-stepper";
+import { StatusBadge } from "@/components/status-badge";
 import { GenerateDraftForm } from "./generate-form";
 import type { GrantorAnswer } from "../trust-grantor/actions";
 import type { TrustSpecialProvisionsAnswer } from "../trust-special-provisions/actions";
@@ -25,6 +26,62 @@ const DOCUMENT_TYPES = [
   { type: "certificate_of_trust", label: "Certificate of Trust" },
   { type: "personal_property_assignment", label: "Bill of Transfer" },
 ] as const;
+
+// These four aren't part of this page's combined generator — each has its
+// own single-page wizard (with its own agent/preference questions) reached
+// from a dashboard card, same as the Wills bundle's equivalent documents.
+// Listed here too, read-only, so "8 documents on the dashboard but only 4
+// ready here" isn't a surprise.
+const STANDALONE_DOCUMENT_TYPES = [
+  { type: "healthcare_poa", label: "Healthcare Power of Attorney", wizardHref: "/wizard/healthcare-poa" },
+  { type: "advance_directive", label: "Advance Directive", wizardHref: "/wizard/advance-directive" },
+  { type: "durable_poa", label: "Durable (Financial) Power of Attorney", wizardHref: "/wizard/poa" },
+  { type: "hipaa_authorization", label: "HIPAA Authorization", wizardHref: "/wizard/hipaa" },
+] as const;
+
+type Supabase = Awaited<ReturnType<typeof verifySession>>["supabase"];
+
+async function loadDocumentStatuses<T extends { type: string; label: string }>(
+  supabase: Supabase,
+  planId: string,
+  types: readonly T[]
+): Promise<(T & { status: string; downloadUrl: string | null; documentCode?: string })[]> {
+  return Promise.all(
+    types.map(async (t) => {
+      const { data: document } = await supabase
+        .from("documents")
+        .select("id, status")
+        .eq("plan_id", planId)
+        .eq("document_type", t.type)
+        .maybeSingle();
+
+      const { data: latestVersion } = document
+        ? await supabase
+            .from("document_versions")
+            .select("document_code, pdf_storage_key")
+            .eq("document_id", document.id)
+            .order("version_number", { ascending: false })
+            .limit(1)
+            .maybeSingle()
+        : { data: null };
+
+      let downloadUrl: string | null = null;
+      if (latestVersion?.pdf_storage_key) {
+        const { data: signed } = await supabase.storage
+          .from("documents")
+          .createSignedUrl(latestVersion.pdf_storage_key, 60 * 10);
+        downloadUrl = signed?.signedUrl ?? null;
+      }
+
+      return {
+        ...t,
+        status: document?.status ?? "not_started",
+        downloadUrl,
+        documentCode: latestVersion?.document_code,
+      };
+    })
+  );
+}
 
 const DISTRIBUTION_LABELS: Record<string, string> = {
   outright: "Outright, all at once",
@@ -124,41 +181,8 @@ export default async function WizardTrustReviewPage({
     .maybeSingle();
   const assets = ((assetsResponse?.answer as TrustAssetsAnswer) ?? {}).assets ?? [];
 
-  const documents = await Promise.all(
-    DOCUMENT_TYPES.map(async ({ type, label }) => {
-      const { data: document } = await supabase
-        .from("documents")
-        .select("id, status")
-        .eq("plan_id", planId)
-        .eq("document_type", type)
-        .maybeSingle();
-
-      const { data: latestVersion } = document
-        ? await supabase
-            .from("document_versions")
-            .select("document_code, pdf_storage_key")
-            .eq("document_id", document.id)
-            .order("version_number", { ascending: false })
-            .limit(1)
-            .maybeSingle()
-        : { data: null };
-
-      let downloadUrl: string | null = null;
-      if (latestVersion?.pdf_storage_key) {
-        const { data: signed } = await supabase.storage
-          .from("documents")
-          .createSignedUrl(latestVersion.pdf_storage_key, 60 * 10);
-        downloadUrl = signed?.signedUrl ?? null;
-      }
-
-      return {
-        label,
-        status: document?.status ?? "not_started",
-        downloadUrl,
-        documentCode: latestVersion?.document_code,
-      };
-    })
-  );
+  const documents = await loadDocumentStatuses(supabase, planId, DOCUMENT_TYPES);
+  const standaloneDocuments = await loadDocumentStatuses(supabase, planId, STANDALONE_DOCUMENT_TYPES);
 
   return (
     <main className="space-y-8 p-8">
@@ -173,7 +197,7 @@ export default async function WizardTrustReviewPage({
           Check everything below, then generate your draft. This produces all four documents
           together — the trust, its pour-over will, a Certificate of Trust, and a Bill of Transfer
           for personal property. Your Healthcare POA, Advance Directive, Durable POA, and HIPAA
-          Authorization each have their own card on the dashboard.
+          Authorization each have their own short questionnaire, listed below.
         </p>
       </div>
 
@@ -233,6 +257,29 @@ export default async function WizardTrustReviewPage({
       </div>
 
       <GenerateDraftForm planId={planId} documents={documents} />
+
+      <div className="module-panel space-y-3 p-4">
+        <h2 className="brand-heading text-sm font-medium">Also included in your Trusts bundle</h2>
+        <ul className="space-y-2 text-sm">
+          {standaloneDocuments.map((doc) => (
+            <li key={doc.type} className="flex items-center justify-between gap-3">
+              <span>{doc.label}</span>
+              <span className="flex items-center gap-3">
+                <StatusBadge status={doc.status} />
+                {doc.downloadUrl ? (
+                  <a href={doc.downloadUrl} className="text-xs underline">
+                    download
+                  </a>
+                ) : (
+                  <Link href={`${doc.wizardHref}?plan=${planId}`} className="text-xs underline">
+                    Continue →
+                  </Link>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </main>
   );
 }
