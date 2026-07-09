@@ -6,4 +6,6 @@ export const RULESET_DOCUMENT_TYPES = [
   { value: "durable_poa", label: "Durable Power of Attorney" },
   { value: "healthcare_poa", label: "Healthcare Power of Attorney" },
   { value: "advance_directive", label: "Advance Directive" },
+  { value: "rlt", label: "Revocable Living Trust" },
+  { value: "pour_over_will", label: "Pour-Over Will" },
 ] as const;

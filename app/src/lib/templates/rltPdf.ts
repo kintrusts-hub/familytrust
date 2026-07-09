@@ -1,6 +1,6 @@
 import "server-only";
 import PDFDocument from "pdfkit";
-import { MARGIN, drawWatermark, drawFooter } from "./pdfHelpers";
+import { MARGIN, drawWatermark, drawFooter, drawWitnessBlocks } from "./pdfHelpers";
 
 export type RltData = {
   grantorName: string;
@@ -24,10 +24,14 @@ export async function buildRltPdf({
   data,
   documentCode,
   isDraft,
+  notarizationRequired = true,
+  witnessCount = 0,
 }: {
   data: RltData;
   documentCode: string;
   isDraft: boolean;
+  notarizationRequired?: boolean;
+  witnessCount?: number;
 }): Promise<Buffer> {
   const doc = new PDFDocument({ size: "LETTER", margins: MARGIN, bufferPages: true });
   const chunks: Buffer[] = [];
@@ -115,9 +119,10 @@ export async function buildRltPdf({
   doc.font("Times-Roman").fontSize(12);
   doc.moveDown(0.3);
   doc.text(
-    `This trust instrument must be signed by the Grantor and acknowledged before a Notary Public ` +
-      `to be effective. Some states require witnesses in addition to notarization, especially for ` +
-      `trusts holding real property.`
+    notarizationRequired
+      ? `This trust instrument must be signed by the Grantor and acknowledged before a Notary Public ` +
+          `to be effective${witnessCount > 0 ? `, in the presence of ${witnessCount} witness(es)` : ""}.`
+      : `This trust instrument must be signed by the Grantor${witnessCount > 0 ? ` in the presence of ${witnessCount} witness(es)` : ""} to be effective.`
   );
 
   doc.moveDown(2);
@@ -128,23 +133,26 @@ export async function buildRltPdf({
 
   doc.moveDown(2);
   doc.text("Grantor signature: ______________________________");
+  drawWitnessBlocks(doc, witnessCount);
 
-  doc.moveDown(2);
-  doc.text("State of: ________________________________");
-  doc.moveDown(0.5);
-  doc.text("County of: ________________________________");
-  doc.moveDown(1);
-  doc.text(
-    `On this ____ day of ________________, 20____, before me personally appeared ` +
-      `${data.grantorName}, known to me (or satisfactorily proven) to be the person whose name ` +
-      `is subscribed to the foregoing instrument, and acknowledged that they executed the same ` +
-      `for the purposes therein contained.`
-  );
+  if (notarizationRequired) {
+    doc.moveDown(2);
+    doc.text("State of: ________________________________");
+    doc.moveDown(0.5);
+    doc.text("County of: ________________________________");
+    doc.moveDown(1);
+    doc.text(
+      `On this ____ day of ________________, 20____, before me personally appeared ` +
+        `${data.grantorName}, known to me (or satisfactorily proven) to be the person whose name ` +
+        `is subscribed to the foregoing instrument, and acknowledged that they executed the same ` +
+        `for the purposes therein contained.`
+    );
 
-  doc.moveDown(2);
-  doc.text("Notary Public signature: ______________________________");
-  doc.moveDown(0.5);
-  doc.text("My commission expires: ________________________________");
+    doc.moveDown(2);
+    doc.text("Notary Public signature: ______________________________");
+    doc.moveDown(0.5);
+    doc.text("My commission expires: ________________________________");
+  }
 
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {

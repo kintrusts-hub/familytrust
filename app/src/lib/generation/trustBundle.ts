@@ -5,6 +5,7 @@ import { buildRltPdf } from "@/lib/templates/rltPdf";
 import { buildPourOverWillPdf } from "@/lib/templates/pourOverWillPdf";
 import { buildCertificateOfTrustPdf } from "@/lib/templates/certificateOfTrustPdf";
 import { buildBillOfTransferPdf } from "@/lib/templates/billOfTransferPdf";
+import { getDocumentTypeRule } from "@/lib/legalRules";
 import type { GrantorAnswer } from "@/app/wizard/trust-grantor/actions";
 import type { TrustSpecialProvisionsAnswer } from "@/app/wizard/trust-special-provisions/actions";
 import type { TrustAssetsAnswer } from "@/app/wizard/trust-assets/actions";
@@ -163,6 +164,9 @@ export async function generateTrustBundleDocuments(
   const grantorName = grantor.fullName || "[Not yet provided]";
   const grantorAddress = grantor.address || "[Not yet provided]";
 
+  const rltRule = await getDocumentTypeRule(supabase, plan.state_of_execution, "rlt");
+  const pourOverRule = await getDocumentTypeRule(supabase, plan.state_of_execution, "pour_over_will");
+
   const rltDocumentCode = `RLT-${randomBytes(4).toString("hex")}`;
   const rltPdfBuffer = await buildRltPdf({
     data: {
@@ -182,6 +186,8 @@ export async function generateTrustBundleDocuments(
     },
     documentCode: rltDocumentCode,
     isDraft,
+    notarizationRequired: rltRule.notarizationRequired,
+    witnessCount: rltRule.witnessCount,
   });
 
   const pourOverDocumentCode = `POW-${randomBytes(4).toString("hex")}`;
@@ -196,6 +202,7 @@ export async function generateTrustBundleDocuments(
     },
     documentCode: pourOverDocumentCode,
     isDraft,
+    witnessCount: pourOverRule.witnessCount,
   });
 
   const certDocumentCode = `COT-${randomBytes(4).toString("hex")}`;

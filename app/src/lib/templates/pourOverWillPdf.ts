@@ -1,6 +1,6 @@
 import "server-only";
 import PDFDocument from "pdfkit";
-import { MARGIN, drawWatermark, drawFooter } from "./pdfHelpers";
+import { MARGIN, drawWatermark, drawFooter, drawWitnessBlocks } from "./pdfHelpers";
 
 export type PourOverWillData = {
   testatorName: string;
@@ -22,10 +22,12 @@ export async function buildPourOverWillPdf({
   data,
   documentCode,
   isDraft,
+  witnessCount = 2,
 }: {
   data: PourOverWillData;
   documentCode: string;
   isDraft: boolean;
+  witnessCount?: number;
 }): Promise<Buffer> {
   const doc = new PDFDocument({ size: "LETTER", margins: MARGIN, bufferPages: true });
   const chunks: Buffer[] = [];
@@ -88,18 +90,7 @@ export async function buildPourOverWillPdf({
 
   doc.moveDown(2);
   doc.text("Testator signature: ______________________________");
-  doc.moveDown(2);
-  doc.text("Witness 1 — Print name: ________________________________");
-  doc.moveDown(0.5);
-  doc.text("Signature: ______________________________");
-  doc.moveDown(0.5);
-  doc.text("Address: ________________________________________________________________");
-  doc.moveDown(2);
-  doc.text("Witness 2 — Print name: ________________________________");
-  doc.moveDown(0.5);
-  doc.text("Signature: ______________________________");
-  doc.moveDown(0.5);
-  doc.text("Address: ________________________________________________________________");
+  drawWitnessBlocks(doc, witnessCount);
 
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {

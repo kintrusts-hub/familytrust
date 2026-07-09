@@ -19,6 +19,8 @@ const DEFAULT_RULES: Record<string, DocumentTypeRule> = {
   durable_poa: { witnessCount: 0, notarizationRequired: true, selfProvingAffidavitAvailable: false },
   healthcare_poa: { witnessCount: 0, notarizationRequired: true, selfProvingAffidavitAvailable: false },
   advance_directive: { witnessCount: 0, notarizationRequired: true, selfProvingAffidavitAvailable: false },
+  rlt: { witnessCount: 0, notarizationRequired: true, selfProvingAffidavitAvailable: false },
+  pour_over_will: { witnessCount: 2, notarizationRequired: false, selfProvingAffidavitAvailable: false },
 };
 
 // Looks up the single approved rule for (state, document type) — RLS
