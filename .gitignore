@@ -27,3 +27,6 @@ next-env.d.ts
 
 # prototype output (generated PDFs/HTML)
 prototype/output/
+
+.vercel
+.env*

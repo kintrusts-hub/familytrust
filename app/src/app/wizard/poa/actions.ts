@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { generateDurablePoaDocument } from "@/lib/generation/durablePoa";
+import { isPlanFinalized } from "@/lib/planStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -117,7 +118,8 @@ export async function generatePoaDraft(_prevState: ActionState, formData: FormDa
   const { user, supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
 
-  await generateDurablePoaDocument(supabase, { planId, userId: user.id, isDraft: true });
+  const isDraft = !(await isPlanFinalized(supabase, planId));
+  await generateDurablePoaDocument(supabase, { planId, userId: user.id, isDraft });
 
   revalidatePath("/wizard/poa");
   revalidatePath("/dashboard");

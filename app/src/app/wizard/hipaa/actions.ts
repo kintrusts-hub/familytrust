@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { generateHipaaDocument } from "@/lib/generation/hipaa";
+import { isPlanFinalized } from "@/lib/planStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -83,7 +84,8 @@ export async function generateHipaaDraft(
   const { user, supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
 
-  await generateHipaaDocument(supabase, { planId, userId: user.id, isDraft: true });
+  const isDraft = !(await isPlanFinalized(supabase, planId));
+  await generateHipaaDocument(supabase, { planId, userId: user.id, isDraft });
 
   revalidatePath("/wizard/hipaa");
   revalidatePath("/dashboard");

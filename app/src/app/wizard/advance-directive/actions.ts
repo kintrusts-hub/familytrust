@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { generateAdvanceDirectiveDocument } from "@/lib/generation/advanceDirective";
+import { isPlanFinalized } from "@/lib/planStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -49,7 +50,8 @@ export async function generateAdvanceDirectiveDraft(
   const { user, supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
 
-  await generateAdvanceDirectiveDocument(supabase, { planId, userId: user.id, isDraft: true });
+  const isDraft = !(await isPlanFinalized(supabase, planId));
+  await generateAdvanceDirectiveDocument(supabase, { planId, userId: user.id, isDraft });
 
   revalidatePath("/wizard/advance-directive");
   revalidatePath("/dashboard");

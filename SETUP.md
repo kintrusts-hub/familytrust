@@ -30,7 +30,7 @@ Vercel's "deploy automatically on push" behavior comes from its native GitHub Ap
 | `RENDER_SERVICE_URL`, `RENDER_SERVICE_API_KEY` | **Not used** — PDF generation is now done in-process with pdfkit (`app/src/lib/templates/lastWillPdf.ts`), no separate service or env vars needed. See the Render Service section below for why, and how to re-enable it. |
 | `ANTHROPIC_API_KEY` | **Not used** — field "why do we ask this?" tooltips are static text (`app/src/lib/helper-text-content.ts`) instead of live Claude calls, since the prompt never varied per user. See TECHNICAL_SPEC.md §0. |
 | `RESEND_API_KEY`, `RESEND_FROM_ADDRESS` | ✅ sending domain `mail.kintrusts.com` verified in Resend; `RESEND_FROM_ADDRESS` set to `noreply@mail.kintrusts.com` in `app/.env.local`. `RESEND_API_KEY` itself still needs adding (it currently only lives in Supabase's SMTP settings, not in the app's own env). |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe dashboard (test mode keys to start; `stripe listen` gives a webhook secret for local dev) |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | ✅ `STRIPE_SECRET_KEY` (test mode) in `app/.env.local`. Webhook endpoint `we_1TrBCiGZOTQ7cP3ESL1gJTzf` created via the Stripe API, pointed at `https://kintrusts.com/api/stripe/webhook`, subscribed to `checkout.session.completed`. **Still needed: add both values to Vercel's Production env vars** — the webhook's real signing secret (not a local `stripe listen` secret) is required there for payments to finalize orders. Still test mode; switch to live keys + a live-mode webhook endpoint before accepting real payments. |
 
 Remember to also add these to Vercel's Project Settings → Environment Variables — `.env.local` only affects your local machine.
 
