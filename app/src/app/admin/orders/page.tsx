@@ -61,9 +61,13 @@ export default async function OrdersPage() {
           {rows.map((o) => (
             <tr key={o.id} className="border-b">
               <td className="py-2">
-                <Link href={`/admin/customers/${o.user_id}`} className="underline">
-                  {nameById.get(o.user_id) || emailById.get(o.user_id) || o.user_id.slice(0, 8)}
-                </Link>
+                {o.user_id ? (
+                  <Link href={`/admin/customers/${o.user_id}`} className="underline">
+                    {nameById.get(o.user_id) || emailById.get(o.user_id) || o.user_id.slice(0, 8)}
+                  </Link>
+                ) : (
+                  <span className="text-gray-400">— (no user)</span>
+                )}
               </td>
               <td className="py-2">{o.bundle_type}</td>
               <td className="py-2">{formatCurrency(o.amount_cents)}</td>
