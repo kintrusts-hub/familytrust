@@ -2,22 +2,16 @@
 
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
-import { US_STATES } from "@/lib/usStates";
+import { RULESET_DOCUMENT_TYPES } from "@/lib/documentTypeLabels";
 import { createRule, type ActionState } from "./actions";
 import { WorkflowTooltip } from "./workflow-tooltip";
 
-const DOCUMENT_TYPES = [
-  { value: "last_will", label: "Last Will and Testament" },
-  { value: "durable_poa", label: "Durable Power of Attorney" },
-  { value: "healthcare_poa", label: "Healthcare Power of Attorney" },
-  { value: "advance_directive", label: "Advance Directive" },
-];
-
-export function CreateRuleForm() {
+export function CreateRuleForm({ stateCode }: { stateCode: string }) {
   const [state, formAction] = useActionState<ActionState, FormData>(createRule, null);
 
   return (
     <form action={formAction} className="module-panel space-y-3 p-4">
+      <input type="hidden" name="state_code" value={stateCode} />
       <p className="text-sm font-medium">
         Add a rule (starts as Draft — has no effect until approved)
         <WorkflowTooltip />
@@ -25,20 +19,9 @@ export function CreateRuleForm() {
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-sm">
-          State
-          <select name="state_code" required className="field-input mt-1 w-full">
-            {US_STATES.map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="block text-sm">
           Document type
           <select name="document_type" required className="field-input mt-1 w-full">
-            {DOCUMENT_TYPES.map((d) => (
+            {RULESET_DOCUMENT_TYPES.map((d) => (
               <option key={d.value} value={d.value}>
                 {d.label}
               </option>
