@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { US_STATES } from "@/lib/usStates";
 import { createRule, type ActionState } from "./actions";
+import { WorkflowTooltip } from "./workflow-tooltip";
 
 const DOCUMENT_TYPES = [
   { value: "last_will", label: "Last Will and Testament" },
@@ -17,7 +18,10 @@ export function CreateRuleForm() {
 
   return (
     <form action={formAction} className="module-panel space-y-3 p-4">
-      <p className="text-sm font-medium">Add a rule (starts as Draft — has no effect until approved)</p>
+      <p className="text-sm font-medium">
+        Add a rule (starts as Draft — has no effect until approved)
+        <WorkflowTooltip />
+      </p>
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-sm">
