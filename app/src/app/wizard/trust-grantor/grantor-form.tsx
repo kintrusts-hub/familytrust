@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { HelperText } from "@/components/helper-text";
+import { US_STATES } from "@/lib/usStates";
 import { saveGrantor } from "./actions";
 
 export function GrantorForm({
@@ -57,14 +58,19 @@ export function GrantorForm({
       </label>
 
       <label className="block text-sm">
-        State of execution (2-letter code)
-        <input
+        State of execution
+        <select
           name="state_of_execution"
           defaultValue={defaultStateOfExecution}
           required
-          maxLength={2}
-          className="field-input mt-1 w-24 uppercase"
-        />
+          className="field-input mt-1 w-full"
+        >
+          {US_STATES.map((s) => (
+            <option key={s.code} value={s.code}>
+              {s.name}
+            </option>
+          ))}
+        </select>
       </label>
 
       <div className="flex items-center gap-2">

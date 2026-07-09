@@ -6,6 +6,7 @@ import { DocumentIcon } from "@/components/document-icons";
 import { StatusBadge } from "@/components/status-badge";
 import { BUNDLE_PRICE_CENTS, BUNDLE_COUPLE_PRICE_CENTS } from "@/lib/stripe";
 import { findPartnerPlanId } from "@/lib/householdPricing";
+import { US_STATES } from "@/lib/usStates";
 
 const formatPrice = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "usd" }).format(cents / 100);
@@ -189,13 +190,14 @@ export default async function DashboardPage() {
         <form action={startPlan} className="module-panel space-y-3 p-4">
           <p className="text-sm">Start your Wills bundle:</p>
           <label className="block text-sm">
-            State of execution (2-letter code)
-            <input
-              name="state"
-              defaultValue="IL"
-              maxLength={2}
-              className="field-input mt-1 w-24 uppercase"
-            />
+            State of execution
+            <select name="state" defaultValue="IL" className="field-input mt-1 w-full">
+              {US_STATES.map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
           </label>
           <button type="submit" className="btn-primary">
             Start my Wills bundle
@@ -210,13 +212,14 @@ export default async function DashboardPage() {
             Trust):
           </p>
           <label className="block text-sm">
-            State of execution (2-letter code)
-            <input
-              name="state"
-              defaultValue="IL"
-              maxLength={2}
-              className="field-input mt-1 w-24 uppercase"
-            />
+            State of execution
+            <select name="state" defaultValue="IL" className="field-input mt-1 w-full">
+              {US_STATES.map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
           </label>
           <button type="submit" className="btn-primary">
             Start my Trusts bundle
