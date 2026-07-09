@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
+import { isPlanFinalized } from "@/lib/planStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -35,9 +36,17 @@ export async function saveGrantor(_prevState: ActionState, formData: FormData): 
     );
   if (error) throw new Error(error.message);
 
+  // See wizard/household/actions.ts's saveHousehold for why this doesn't
+  // unconditionally set status: "in_progress" — that would silently
+  // un-finalize an already-paid plan.
+  const alreadyFinalized = await isPlanFinalized(supabase, planId);
   const { error: planError } = await supabase
     .from("plans")
-    .update({ status: "in_progress", state_of_execution: stateOfExecution })
+    .update(
+      alreadyFinalized
+        ? { state_of_execution: stateOfExecution }
+        : { status: "in_progress", state_of_execution: stateOfExecution }
+    )
     .eq("id", planId);
   if (planError) throw new Error(planError.message);
 

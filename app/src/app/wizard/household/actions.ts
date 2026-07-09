@@ -115,9 +115,19 @@ export async function saveHousehold(_prevState: ActionState, formData: FormData)
   // startPlan) — a user who started under the wrong state previously had no
   // way to fix it short of deleting the whole plan and losing everything
   // else they'd entered.
+  //
+  // Only advance status to "in_progress" if the plan isn't already paid —
+  // otherwise editing this form after checkout would silently un-finalize
+  // an already-paid plan, showing the checkout button again and reverting
+  // future regenerations to drafts (see lib/planStatus.ts).
+  const alreadyFinalized = await isPlanFinalized(supabase, planId);
   const { error: planError } = await supabase
     .from("plans")
-    .update({ status: "in_progress", state_of_execution: stateOfExecution })
+    .update(
+      alreadyFinalized
+        ? { state_of_execution: stateOfExecution }
+        : { status: "in_progress", state_of_execution: stateOfExecution }
+    )
     .eq("id", planId);
   if (planError) throw new Error(planError.message);
 
