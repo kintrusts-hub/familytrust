@@ -12,6 +12,7 @@ type RuleRow = {
   holographic_wills_allowed: boolean | null;
   minimum_age: number | null;
   rule_source_citation: string | null;
+  rule_source_url: string | null;
   status: string;
   reviewed_by: string | null;
   reviewed_at: string | null;
@@ -36,7 +37,7 @@ export default async function LegalRulesPage() {
   const { data: rules, error } = await supabase
     .from("document_type_rules")
     .select(
-      "id, document_type, witness_count, notarization_required, self_proving_affidavit_available, statutory_form_required, holographic_wills_allowed, minimum_age, rule_source_citation, status, reviewed_by, reviewed_at, jurisdictions(state_code)"
+      "id, document_type, witness_count, notarization_required, self_proving_affidavit_available, statutory_form_required, holographic_wills_allowed, minimum_age, rule_source_citation, rule_source_url, status, reviewed_by, reviewed_at, jurisdictions(state_code)"
     )
     .order("status", { ascending: true })
     .order("document_type", { ascending: true });
@@ -82,7 +83,20 @@ export default async function LegalRulesPage() {
                 <td className="py-2 pr-3">{rule.witness_count ?? "—"}</td>
                 <td className="py-2 pr-3">{rule.notarization_required ? "Required" : "No"}</td>
                 <td className="py-2 pr-3">{rule.self_proving_affidavit_available ? "Yes" : "No"}</td>
-                <td className="py-2 pr-3 font-mono text-xs">{rule.rule_source_citation ?? "—"}</td>
+                <td className="py-2 pr-3 font-mono text-xs">
+                  {rule.rule_source_url ? (
+                    <a
+                      href={rule.rule_source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline"
+                    >
+                      {rule.rule_source_citation ?? rule.rule_source_url}
+                    </a>
+                  ) : (
+                    (rule.rule_source_citation ?? "—")
+                  )}
+                </td>
                 <td className="py-2 pr-3">
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase whitespace-nowrap ${STATUS_STYLES[rule.status] ?? "bg-gray-200 text-gray-700"}`}

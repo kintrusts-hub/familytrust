@@ -109,6 +109,16 @@ export function CreateRuleForm() {
         />
       </label>
 
+      <label className="block text-sm">
+        Source URL (optional — link to the actual statute, checked for a working link on save)
+        <input
+          type="url"
+          name="rule_source_url"
+          placeholder="e.g. https://www.ilga.gov/legislation/ilcs/..."
+          className="field-input mt-1 w-full"
+        />
+      </label>
+
       <div className="flex items-center gap-2">
         <SubmitButton pendingText="Saving…">Add draft rule</SubmitButton>
         {state?.success && <span className="text-sm text-green-700">Added.</span>}
