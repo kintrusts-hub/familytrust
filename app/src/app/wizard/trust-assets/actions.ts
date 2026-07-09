@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
+import { markDocumentStale, TRUST_BUNDLE_DOCUMENT_TYPES } from "@/lib/documentStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -49,6 +50,7 @@ export async function addAsset(_prevState: ActionState, formData: FormData): Pro
   const existing = await getAssetsAnswer(supabase, planId);
   const assets = [...(existing.assets ?? []), description];
   await saveAssetsAnswer(supabase, planId, { assets });
+  await markDocumentStale(supabase, planId, TRUST_BUNDLE_DOCUMENT_TYPES);
 
   revalidatePath("/wizard/trust-assets");
   return { success: true };
@@ -62,6 +64,7 @@ export async function removeAsset(formData: FormData): Promise<void> {
   const existing = await getAssetsAnswer(supabase, planId);
   const assets = (existing.assets ?? []).filter((_, i) => i !== index);
   await saveAssetsAnswer(supabase, planId, { assets });
+  await markDocumentStale(supabase, planId, TRUST_BUNDLE_DOCUMENT_TYPES);
 
   revalidatePath("/wizard/trust-assets");
 }

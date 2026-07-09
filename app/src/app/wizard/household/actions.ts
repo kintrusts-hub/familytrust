@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { generateLastWillDocument } from "@/lib/generation/lastWill";
 import { isPlanFinalized } from "@/lib/planStatus";
+import { markDocumentStale } from "@/lib/documentStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -52,6 +53,7 @@ export async function saveMaritalStatus(_prevState: ActionState, formData: FormD
 
   const existing = await getFamilyAnswer(supabase, planId);
   await saveFamilyAnswer(supabase, planId, { ...existing, maritalStatus, spouseName });
+  await markDocumentStale(supabase, planId, "last_will");
 
   revalidatePath("/wizard/household");
   return { success: true };
@@ -67,6 +69,7 @@ export async function addChild(_prevState: ActionState, formData: FormData): Pro
   const existing = await getFamilyAnswer(supabase, planId);
   const children = [...(existing.children ?? []), { name, isMinor }];
   await saveFamilyAnswer(supabase, planId, { ...existing, children });
+  await markDocumentStale(supabase, planId, "last_will");
 
   revalidatePath("/wizard/household");
   return { success: true };
@@ -80,6 +83,7 @@ export async function removeChild(formData: FormData): Promise<void> {
   const existing = await getFamilyAnswer(supabase, planId);
   const children = (existing.children ?? []).filter((_, i) => i !== index);
   await saveFamilyAnswer(supabase, planId, { ...existing, children });
+  await markDocumentStale(supabase, planId, "last_will");
 
   revalidatePath("/wizard/household");
 }
@@ -130,6 +134,7 @@ export async function saveHousehold(_prevState: ActionState, formData: FormData)
     )
     .eq("id", planId);
   if (planError) throw new Error(planError.message);
+  await markDocumentStale(supabase, planId, "last_will");
 
   revalidatePath("/wizard/household");
   revalidatePath("/dashboard");

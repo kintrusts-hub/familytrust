@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
+import { markDocumentStale } from "@/lib/documentStatus";
 
 const PRIMARY_ROLE = "executor_primary";
 const ALTERNATE_ROLE = "executor_alternate";
@@ -74,6 +75,7 @@ export async function saveExecutor(_prevState: ActionState, formData: FormData):
 
   if (primaryName) await upsertRole(PRIMARY_ROLE, primaryName, primaryAddress, primaryRelationship);
   if (alternateName) await upsertRole(ALTERNATE_ROLE, alternateName, alternateAddress, alternateRelationship);
+  await markDocumentStale(supabase, planId, "last_will");
 
   revalidatePath("/wizard/executor");
   return { success: true };

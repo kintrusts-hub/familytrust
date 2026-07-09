@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
+import { markDocumentStale } from "@/lib/documentStatus";
 
 const RESIDUARY_SHARE_TYPE = "residuary";
 const SPECIFIC_ITEM_SHARE_TYPE = "specific_item";
@@ -102,6 +103,7 @@ export async function saveResiduaryBeneficiary(
     });
     if (error) throw new Error(error.message);
   }
+  await markDocumentStale(supabase, planId, "last_will");
 
   revalidatePath("/wizard/beneficiary");
   return { success: true };
@@ -145,6 +147,7 @@ export async function addSpecificBequest(
     share_value: shareValue,
   });
   if (error) throw new Error(error.message);
+  await markDocumentStale(supabase, planId, "last_will");
 
   revalidatePath("/wizard/beneficiary");
   return { success: true };
@@ -152,6 +155,7 @@ export async function addSpecificBequest(
 
 export async function removeSpecificBequest(formData: FormData): Promise<void> {
   const { supabase } = await verifySession();
+  const planId = String(formData.get("plan_id"));
   const bequestId = String(formData.get("bequest_id"));
 
   // RLS ("owner manages bequests on own documents") scopes this to the
@@ -163,6 +167,7 @@ export async function removeSpecificBequest(formData: FormData): Promise<void> {
     .eq("id", bequestId)
     .neq("share_type", RESIDUARY_SHARE_TYPE);
   if (error) throw new Error(error.message);
+  await markDocumentStale(supabase, planId, "last_will");
 
   revalidatePath("/wizard/beneficiary");
 }

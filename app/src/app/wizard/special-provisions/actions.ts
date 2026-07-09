@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
+import { markDocumentStale } from "@/lib/documentStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -38,6 +39,7 @@ export async function saveSpecialProvisions(
       { onConflict: "plan_id,question_key" }
     );
   if (error) throw new Error(error.message);
+  await markDocumentStale(supabase, planId, "last_will");
 
   revalidatePath("/wizard/special-provisions");
   return { success: true };

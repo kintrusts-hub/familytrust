@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
+import { markDocumentStale, TRUST_BUNDLE_DOCUMENT_TYPES } from "@/lib/documentStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -94,6 +95,7 @@ export async function saveTrustees(_prevState: ActionState, formData: FormData):
       successorAlternateRelationship
     );
   }
+  await markDocumentStale(supabase, planId, TRUST_BUNDLE_DOCUMENT_TYPES);
 
   revalidatePath("/wizard/trust-trustee");
   return { success: true };

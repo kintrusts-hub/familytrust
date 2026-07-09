@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
+import { markDocumentStale, TRUST_BUNDLE_DOCUMENT_TYPES } from "@/lib/documentStatus";
 
 const RESIDUARY_SHARE_TYPE = "residuary";
 const SPECIFIC_ITEM_SHARE_TYPE = "specific_item";
@@ -103,6 +104,7 @@ export async function saveResiduaryBeneficiary(
     });
     if (error) throw new Error(error.message);
   }
+  await markDocumentStale(supabase, planId, TRUST_BUNDLE_DOCUMENT_TYPES);
 
   revalidatePath("/wizard/trust-beneficiary");
   return { success: true };
@@ -143,6 +145,7 @@ export async function addSpecificBequest(
     share_value: shareValue,
   });
   if (error) throw new Error(error.message);
+  await markDocumentStale(supabase, planId, TRUST_BUNDLE_DOCUMENT_TYPES);
 
   revalidatePath("/wizard/trust-beneficiary");
   return { success: true };
@@ -150,6 +153,7 @@ export async function addSpecificBequest(
 
 export async function removeSpecificBequest(formData: FormData): Promise<void> {
   const { supabase } = await verifySession();
+  const planId = String(formData.get("plan_id"));
   const bequestId = String(formData.get("bequest_id"));
 
   const { error } = await supabase
@@ -158,6 +162,7 @@ export async function removeSpecificBequest(formData: FormData): Promise<void> {
     .eq("id", bequestId)
     .neq("share_type", RESIDUARY_SHARE_TYPE);
   if (error) throw new Error(error.message);
+  await markDocumentStale(supabase, planId, TRUST_BUNDLE_DOCUMENT_TYPES);
 
   revalidatePath("/wizard/trust-beneficiary");
 }

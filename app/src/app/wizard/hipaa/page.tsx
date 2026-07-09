@@ -84,7 +84,7 @@ export default async function WizardHipaaPage({
 
       <div className="space-y-3">
         <AddAuthorizedPersonForm planId={planId} />
-        <AuthorizedPersonsList people={people} />
+        <AuthorizedPersonsList planId={planId} people={people} />
       </div>
 
       <GenerateDraftForm

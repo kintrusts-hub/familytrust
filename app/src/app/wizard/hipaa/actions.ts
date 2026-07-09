@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { generateHipaaDocument } from "@/lib/generation/hipaa";
 import { isPlanFinalized } from "@/lib/planStatus";
+import { markDocumentStale } from "@/lib/documentStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -56,6 +57,7 @@ export async function addAuthorizedPerson(
     .from("document_party_roles")
     .insert({ document_id: documentId, party_id: party.id, role: ROLE });
   if (roleError) throw new Error(roleError.message);
+  await markDocumentStale(supabase, planId, "hipaa_authorization");
 
   revalidatePath("/wizard/hipaa");
   return { success: true };
@@ -63,6 +65,7 @@ export async function addAuthorizedPerson(
 
 export async function removeAuthorizedPerson(formData: FormData): Promise<void> {
   const { supabase } = await verifySession();
+  const planId = String(formData.get("plan_id"));
   const roleId = String(formData.get("role_id"));
 
   // RLS ("owner manages roles on own documents"-equivalent policy) scopes
@@ -73,6 +76,7 @@ export async function removeAuthorizedPerson(formData: FormData): Promise<void> 
     .eq("id", roleId)
     .eq("role", ROLE);
   if (error) throw new Error(error.message);
+  await markDocumentStale(supabase, planId, "hipaa_authorization");
 
   revalidatePath("/wizard/hipaa");
 }

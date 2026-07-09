@@ -91,7 +91,7 @@ export default async function WizardBeneficiaryPage({
 
       <div className="space-y-3">
         <AddBequestForm planId={planId} />
-        <BequestList bequests={specificBequests} />
+        <BequestList planId={planId} bequests={specificBequests} />
       </div>
 
       <Link href={`/wizard/special-provisions?plan=${planId}`} className="block text-sm underline">

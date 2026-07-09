@@ -34,8 +34,10 @@ export function AddAuthorizedPersonForm({ planId }: { planId: string }) {
 }
 
 export function AuthorizedPersonsList({
+  planId,
   people,
 }: {
+  planId: string;
   people: { roleId: string; name: string; relationship: string }[];
 }) {
   if (!people.length) {
@@ -51,6 +53,7 @@ export function AuthorizedPersonsList({
             {p.relationship && <span className="text-muted"> ({p.relationship})</span>}
           </span>
           <form action={removeAuthorizedPerson}>
+            <input type="hidden" name="plan_id" value={planId} />
             <input type="hidden" name="role_id" value={p.roleId} />
             <button type="submit" className="text-muted text-xs underline">
               Remove

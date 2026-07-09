@@ -119,8 +119,10 @@ export function AddBequestForm({ planId }: { planId: string }) {
 }
 
 export function BequestList({
+  planId,
   bequests,
 }: {
+  planId: string;
   bequests: {
     id: string;
     assetDescription: string;
@@ -143,6 +145,7 @@ export function BequestList({
             {b.share && <span className="text-muted"> — {b.share}</span>}
           </span>
           <form action={removeSpecificBequest}>
+            <input type="hidden" name="plan_id" value={planId} />
             <input type="hidden" name="bequest_id" value={b.id} />
             <button type="submit" className="text-muted text-xs underline">
               Remove

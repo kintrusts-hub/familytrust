@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { generateDurablePoaDocument } from "@/lib/generation/durablePoa";
 import { isPlanFinalized } from "@/lib/planStatus";
+import { markDocumentStale } from "@/lib/documentStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -86,6 +87,7 @@ export async function saveAgent(_prevState: ActionState, formData: FormData): Pr
 
   if (primaryName) await upsertRole(PRIMARY_ROLE, primaryName, primaryAddress, primaryRelationship);
   if (alternateName) await upsertRole(ALTERNATE_ROLE, alternateName, alternateAddress, alternateRelationship);
+  await markDocumentStale(supabase, planId, "durable_poa");
 
   revalidatePath("/wizard/poa");
   return { success: true };
@@ -109,6 +111,7 @@ export async function savePowers(_prevState: ActionState, formData: FormData): P
       { onConflict: "plan_id,question_key" }
     );
   if (error) throw new Error(error.message);
+  await markDocumentStale(supabase, planId, "durable_poa");
 
   revalidatePath("/wizard/poa");
   return { success: true };

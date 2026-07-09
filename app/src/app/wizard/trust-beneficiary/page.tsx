@@ -92,7 +92,7 @@ export default async function WizardTrustBeneficiaryPage({
 
       <div className="space-y-3">
         <AddBequestForm planId={planId} />
-        <BequestList bequests={specificBequests} />
+        <BequestList planId={planId} bequests={specificBequests} />
       </div>
 
       <Link

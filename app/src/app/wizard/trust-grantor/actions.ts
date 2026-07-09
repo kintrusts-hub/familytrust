@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { isPlanFinalized } from "@/lib/planStatus";
+import { markDocumentStale, TRUST_BUNDLE_DOCUMENT_TYPES } from "@/lib/documentStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -49,6 +50,7 @@ export async function saveGrantor(_prevState: ActionState, formData: FormData): 
     )
     .eq("id", planId);
   if (planError) throw new Error(planError.message);
+  await markDocumentStale(supabase, planId, TRUST_BUNDLE_DOCUMENT_TYPES);
 
   revalidatePath("/wizard/trust-grantor");
   revalidatePath("/dashboard");

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { generateAdvanceDirectiveDocument } from "@/lib/generation/advanceDirective";
 import { isPlanFinalized } from "@/lib/planStatus";
+import { markDocumentStale } from "@/lib/documentStatus";
 
 export type ActionState = { success: boolean } | null;
 
@@ -38,6 +39,7 @@ export async function savePreferences(
       { onConflict: "plan_id,question_key" }
     );
   if (error) throw new Error(error.message);
+  await markDocumentStale(supabase, planId, "advance_directive");
 
   revalidatePath("/wizard/advance-directive");
   return { success: true };
