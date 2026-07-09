@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/dal";
 import { inviteStaffMember } from "@/lib/invite-actions";
 
@@ -17,6 +18,9 @@ export default async function AdminPage() {
   return (
     <main className="p-8">
       <h1 className="mb-1 text-xl font-semibold">Admin — All Plans</h1>
+      <Link href="/admin/legal-rules" className="mb-6 inline-block text-sm underline">
+        Legal Rules →
+      </Link>
       <p className="mb-6 text-sm text-gray-500">
         Visible because your account has <code>profiles.role = &apos;admin&apos;</code> — see the
         &quot;admins can view all plans&quot; policy in

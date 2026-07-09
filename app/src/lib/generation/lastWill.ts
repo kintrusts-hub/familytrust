@@ -3,6 +3,7 @@ import { randomBytes, createHash } from "node:crypto";
 import type { createClient } from "@/lib/supabase/server";
 import { buildLastWillPdf } from "@/lib/templates/lastWillPdf";
 import type { SpecialProvisionsAnswer } from "@/app/wizard/special-provisions/actions";
+import { getDocumentTypeRule } from "@/lib/legalRules";
 
 // Shared by the interactive wizard action (wizard/household/actions.ts,
 // isDraft: true) and the Stripe webhook's post-payment regeneration
@@ -141,22 +142,11 @@ export async function generateLastWillDocument(
       "Fiduciary Access to Digital Assets Act), as if my Executor were the owner of those assets."
     : null;
 
-  let rule = { witness_count: 2, self_proving_affidavit_available: true };
-  const { data: jurisdiction } = await supabase
-    .from("jurisdictions")
-    .select("id")
-    .eq("state_code", plan.state_of_execution)
-    .maybeSingle();
-  if (jurisdiction) {
-    const { data: ruleRow } = await supabase
-      .from("document_type_rules")
-      .select("witness_count, self_proving_affidavit_available")
-      .eq("jurisdiction_id", jurisdiction.id)
-      .eq("document_type", "last_will")
-      .eq("status", "approved")
-      .maybeSingle();
-    if (ruleRow) rule = ruleRow;
-  }
+  const legalRule = await getDocumentTypeRule(supabase, plan.state_of_execution, "last_will");
+  const rule = {
+    witness_count: legalRule.witnessCount,
+    self_proving_affidavit_available: legalRule.selfProvingAffidavitAvailable,
+  };
 
   const documentCode = `WIL-${randomBytes(4).toString("hex")}`;
   const pdfBuffer = await buildLastWillPdf({

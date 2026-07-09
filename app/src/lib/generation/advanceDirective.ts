@@ -3,6 +3,7 @@ import { randomBytes, createHash } from "node:crypto";
 import type { createClient } from "@/lib/supabase/server";
 import { buildAdvanceDirectivePdf } from "@/lib/templates/advanceDirectivePdf";
 import { getPrincipalIdentity } from "@/lib/generation/principal";
+import { getDocumentTypeRule } from "@/lib/legalRules";
 import type { AdvanceDirectiveAnswer } from "@/app/wizard/advance-directive/actions";
 
 type DbClient = Awaited<ReturnType<typeof createClient>>;
@@ -75,6 +76,7 @@ export async function generateAdvanceDirectiveDocument(
             "transplantation, therapy, research, or education."
           : "[Preference not yet provided]";
 
+  const rule = await getDocumentTypeRule(supabase, plan.state_of_execution, "advance_directive");
   const documentCode = `ADV-${randomBytes(4).toString("hex")}`;
   const pdfBuffer = await buildAdvanceDirectivePdf({
     data: {
@@ -87,6 +89,8 @@ export async function generateAdvanceDirectiveDocument(
     },
     documentCode,
     isDraft,
+    notarizationRequired: rule.notarizationRequired,
+    witnessCount: rule.witnessCount,
   });
   const pdfHash = createHash("sha256").update(pdfBuffer).digest("hex");
   const storageKey = `${userId}/${document.id}/${documentCode}.pdf`;

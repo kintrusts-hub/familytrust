@@ -3,6 +3,7 @@ import { randomBytes, createHash } from "node:crypto";
 import type { createClient } from "@/lib/supabase/server";
 import { buildDurablePoaPdf } from "@/lib/templates/durablePoaPdf";
 import { getPrincipalIdentity } from "@/lib/generation/principal";
+import { getDocumentTypeRule } from "@/lib/legalRules";
 import type { PoaAnswer } from "@/app/wizard/poa/actions";
 
 type DbClient = Awaited<ReturnType<typeof createClient>>;
@@ -61,6 +62,7 @@ export async function generateDurablePoaDocument(
       : "This power of attorney shall become effective immediately upon execution and shall not " +
         "be affected by my subsequent disability or incapacity.";
 
+  const rule = await getDocumentTypeRule(supabase, plan.state_of_execution, "durable_poa");
   const documentCode = `POA-${randomBytes(4).toString("hex")}`;
   const pdfBuffer = await buildDurablePoaPdf({
     data: {
@@ -74,6 +76,8 @@ export async function generateDurablePoaDocument(
     },
     documentCode,
     isDraft,
+    notarizationRequired: rule.notarizationRequired,
+    witnessCount: rule.witnessCount,
   });
   const pdfHash = createHash("sha256").update(pdfBuffer).digest("hex");
   const storageKey = `${userId}/${document.id}/${documentCode}.pdf`;

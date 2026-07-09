@@ -3,6 +3,7 @@ import { randomBytes, createHash } from "node:crypto";
 import type { createClient } from "@/lib/supabase/server";
 import { buildHealthcarePoaPdf } from "@/lib/templates/healthcarePoaPdf";
 import { getPrincipalIdentity } from "@/lib/generation/principal";
+import { getDocumentTypeRule } from "@/lib/legalRules";
 import type { HealthcarePoaAnswer } from "@/app/wizard/healthcare-poa/actions";
 
 type DbClient = Awaited<ReturnType<typeof createClient>>;
@@ -61,6 +62,7 @@ export async function generateHealthcarePoaDocument(
         "or communicate my own health care decisions, as determined in the manner set forth by " +
         "applicable law.";
 
+  const rule = await getDocumentTypeRule(supabase, plan.state_of_execution, "healthcare_poa");
   const documentCode = `HPOA-${randomBytes(4).toString("hex")}`;
   const pdfBuffer = await buildHealthcarePoaPdf({
     data: {
@@ -74,6 +76,8 @@ export async function generateHealthcarePoaDocument(
     },
     documentCode,
     isDraft,
+    notarizationRequired: rule.notarizationRequired,
+    witnessCount: rule.witnessCount,
   });
   const pdfHash = createHash("sha256").update(pdfBuffer).digest("hex");
   const storageKey = `${userId}/${document.id}/${documentCode}.pdf`;

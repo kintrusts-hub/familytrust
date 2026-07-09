@@ -1,6 +1,6 @@
 import "server-only";
 import PDFDocument from "pdfkit";
-import { MARGIN, drawWatermark, drawFooter } from "./pdfHelpers";
+import { MARGIN, drawWatermark, drawFooter, drawWitnessBlocks } from "./pdfHelpers";
 
 export type AdvanceDirectiveData = {
   principalName: string;
@@ -19,10 +19,14 @@ export async function buildAdvanceDirectivePdf({
   data,
   documentCode,
   isDraft,
+  notarizationRequired = true,
+  witnessCount = 0,
 }: {
   data: AdvanceDirectiveData;
   documentCode: string;
   isDraft: boolean;
+  notarizationRequired?: boolean;
+  witnessCount?: number;
 }): Promise<Buffer> {
   const doc = new PDFDocument({ size: "LETTER", margins: MARGIN, bufferPages: true });
   const chunks: Buffer[] = [];
@@ -66,9 +70,10 @@ export async function buildAdvanceDirectivePdf({
   doc.font("Times-Roman").fontSize(12);
   doc.moveDown(0.3);
   doc.text(
-    `This Advance Directive must be signed by the Principal and acknowledged before a Notary ` +
-      `Public to be effective. Some states require witnesses instead of, or in addition to, ` +
-      `notarization.`
+    notarizationRequired
+      ? `This Advance Directive must be signed by the Principal and acknowledged before a Notary ` +
+          `Public to be effective${witnessCount > 0 ? `, in the presence of ${witnessCount} witness(es)` : ""}.`
+      : `This Advance Directive must be signed by the Principal${witnessCount > 0 ? ` in the presence of ${witnessCount} witness(es)` : ""} to be effective.`
   );
 
   doc.moveDown(2);
@@ -79,23 +84,26 @@ export async function buildAdvanceDirectivePdf({
 
   doc.moveDown(2);
   doc.text("Principal signature: ______________________________");
+  drawWitnessBlocks(doc, witnessCount);
 
-  doc.moveDown(2);
-  doc.text("State of: ________________________________");
-  doc.moveDown(0.5);
-  doc.text("County of: ________________________________");
-  doc.moveDown(1);
-  doc.text(
-    `On this ____ day of ________________, 20____, before me personally appeared ` +
-      `${data.principalName}, known to me (or satisfactorily proven) to be the person whose name ` +
-      `is subscribed to the foregoing instrument, and acknowledged that they executed the same for ` +
-      `the purposes therein contained.`
-  );
+  if (notarizationRequired) {
+    doc.moveDown(2);
+    doc.text("State of: ________________________________");
+    doc.moveDown(0.5);
+    doc.text("County of: ________________________________");
+    doc.moveDown(1);
+    doc.text(
+      `On this ____ day of ________________, 20____, before me personally appeared ` +
+        `${data.principalName}, known to me (or satisfactorily proven) to be the person whose name ` +
+        `is subscribed to the foregoing instrument, and acknowledged that they executed the same for ` +
+        `the purposes therein contained.`
+    );
 
-  doc.moveDown(2);
-  doc.text("Notary Public signature: ______________________________");
-  doc.moveDown(0.5);
-  doc.text("My commission expires: ________________________________");
+    doc.moveDown(2);
+    doc.text("Notary Public signature: ______________________________");
+    doc.moveDown(0.5);
+    doc.text("My commission expires: ________________________________");
+  }
 
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {

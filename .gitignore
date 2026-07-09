@@ -30,3 +30,6 @@ prototype/output/
 
 .vercel
 .env*
+
+# supabase CLI's local link cache (project ref, pooler URL, etc.)
+supabase/.temp/

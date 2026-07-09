@@ -19,6 +19,20 @@ export function drawWatermark(doc: PDFKit.PDFDocument) {
   doc.restore();
 }
 
+// Renders N "Print name / Signature / Address" witness blocks — shared by
+// every template that needs witness signatures (count varies per state per
+// lib/legalRules.ts, so this can't be hardcoded per document type).
+export function drawWitnessBlocks(doc: PDFKit.PDFDocument, count: number) {
+  for (let i = 1; i <= count; i++) {
+    doc.moveDown(2);
+    doc.text(`Witness ${i} — Print name: ________________________________`);
+    doc.moveDown(0.5);
+    doc.text("Signature: ______________________________");
+    doc.moveDown(0.5);
+    doc.text("Address: ________________________________________________________________");
+  }
+}
+
 export function drawFooter(
   doc: PDFKit.PDFDocument,
   opts: { page: number; pageCount: number; documentCode: string; isSignaturePage: boolean }

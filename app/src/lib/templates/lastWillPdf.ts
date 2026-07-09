@@ -1,6 +1,6 @@
 import "server-only";
 import PDFDocument from "pdfkit";
-import { MARGIN, drawWatermark, drawFooter } from "./pdfHelpers";
+import { MARGIN, drawWatermark, drawFooter, drawWitnessBlocks } from "./pdfHelpers";
 
 // Zero-infra path: builds the PDF directly inside the Next.js app with pdfkit,
 // no separate render-service call. Chosen over WeasyPrint (render-service/)
@@ -191,18 +191,7 @@ export async function buildLastWillPdf({
 
   doc.moveDown(2);
   doc.text("Testator signature: ______________________________");
-  doc.moveDown(2);
-  doc.text("Witness 1 — Print name: ________________________________");
-  doc.moveDown(0.5);
-  doc.text("Signature: ______________________________");
-  doc.moveDown(0.5);
-  doc.text("Address: ________________________________________________________________");
-  doc.moveDown(2);
-  doc.text("Witness 2 — Print name: ________________________________");
-  doc.moveDown(0.5);
-  doc.text("Signature: ______________________________");
-  doc.moveDown(0.5);
-  doc.text("Address: ________________________________________________________________");
+  drawWitnessBlocks(doc, rule.witness_count ?? 2);
 
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
