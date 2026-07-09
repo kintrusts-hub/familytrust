@@ -60,6 +60,7 @@ export function GrantorForm({
       <label className="block text-sm">
         State of execution
         <select
+          key={defaultStateOfExecution}
           name="state_of_execution"
           defaultValue={defaultStateOfExecution}
           required

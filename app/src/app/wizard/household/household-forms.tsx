@@ -48,6 +48,7 @@ export function HouseholdForm({
         State of execution
         <HelperText questionKey="state_of_execution" />
         <select
+          key={defaultStateOfExecution}
           name="state_of_execution"
           defaultValue={defaultStateOfExecution}
           required
