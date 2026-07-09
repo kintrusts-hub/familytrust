@@ -12,6 +12,8 @@ const STATUS_STYLES: Record<string, string> = {
   signed_reported: "bg-green-100 text-green-800",
   pending: "bg-amber-100 text-amber-800",
   accepted: "bg-green-100 text-green-800",
+  failed: "bg-red-100 text-red-800",
+  refunded: "bg-gray-200 text-gray-700",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -24,6 +26,8 @@ const STATUS_LABELS: Record<string, string> = {
   signed_reported: "Signed",
   pending: "Pending",
   accepted: "Accepted",
+  failed: "Failed",
+  refunded: "Refunded",
 };
 
 export function StatusBadge({ status }: { status: string }) {
