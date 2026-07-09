@@ -43,14 +43,25 @@ function YoutubeIcon({ className }: { className?: string }) {
   );
 }
 
-// No real profiles yet — url stays null and the column renders these as
-// plain, non-clickable "coming soon" entries instead of dead external
-// links. Add a url here (and nothing else) once a profile exists.
+function InstagramIcon({ className }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className} aria-hidden="true">
+      <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="16.8" cy="7.2" r="0.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+// url stays null for a platform with no profile yet — the column renders
+// those as plain, non-clickable "coming soon" entries instead of dead
+// external links. Add a url here (and nothing else) once a profile exists.
 const SOCIAL_LINKS: { name: string; url: string | null; icon: (props: { className?: string }) => React.JSX.Element }[] = [
-  { name: "X", url: null, icon: TwitterIcon },
+  { name: "X", url: "https://x.com/kintrusts", icon: TwitterIcon },
+  { name: "Instagram", url: "https://www.instagram.com/kintrusts/", icon: InstagramIcon },
+  { name: "Facebook", url: "https://www.facebook.com/profile.php?id=61591612148661", icon: FacebookIcon },
+  { name: "YouTube", url: "https://www.youtube.com/channel/UCa0-KjNZ6YYrV5mVQ-DsiVw", icon: YoutubeIcon },
   { name: "LinkedIn", url: null, icon: LinkedInIcon },
-  { name: "Facebook", url: null, icon: FacebookIcon },
-  { name: "YouTube", url: null, icon: YoutubeIcon },
 ];
 
 const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] = [
