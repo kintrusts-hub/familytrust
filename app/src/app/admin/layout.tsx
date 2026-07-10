@@ -21,6 +21,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <Link href="/admin/orders" className="font-medium underline">
           Orders
         </Link>
+        <Link href="/admin/document-health" className="font-medium underline">
+          Document Health
+        </Link>
+        <Link href="/admin/households" className="font-medium underline">
+          Households
+        </Link>
         <Link href="/admin/legal-rules" className="font-medium underline">
           Legal Rules
         </Link>
