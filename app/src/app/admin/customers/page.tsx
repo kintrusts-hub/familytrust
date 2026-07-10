@@ -2,15 +2,29 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/dal";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { formatCompactCurrency } from "../analytics/format";
+import { Pagination, PAGE_SIZE } from "../pagination";
 
 // Email lives only in auth.users (profiles has no email column — see
 // 0009_profile_names.sql), so this is the one admin page that needs the
 // service-role client's Admin API (auth.admin.listUsers), same pattern
 // invite-actions.ts already uses. requireAdmin() gates access before any of
 // that runs.
-export default async function CustomersPage() {
+//
+// Search/role filtering and pagination happen in-memory (JS) rather than as
+// a database query, unlike Orders/Plans — auth.users isn't a queryable
+// PostgREST table, only reachable via listUsers, which doesn't support text
+// search. Fine at "hundreds" of accounts (this fetches up to 1000 in one
+// call regardless); would need a different approach — e.g. syncing email
+// into profiles — if this ever needs to scale past that.
+export default async function CustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ search?: string; role?: string; page?: string }>;
+}) {
   await requireAdmin();
   const admin = createServiceRoleClient();
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page) || 1);
 
   const [{ data: userList }, { data: profiles }, { data: plans }, { data: orders }] = await Promise.all([
     admin.auth.admin.listUsers({ perPage: 1000 }),
@@ -32,7 +46,7 @@ export default async function CustomersPage() {
     spendByUser.set(o.user_id, (spendByUser.get(o.user_id) ?? 0) + o.amount_cents);
   }
 
-  const rows = (userList?.users ?? [])
+  let rows = (userList?.users ?? [])
     .map((u) => {
       const profile = profileById.get(u.id);
       const userPlans = plansByUser.get(u.id) ?? [];
@@ -49,10 +63,49 @@ export default async function CustomersPage() {
     })
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
+  if (params.role) rows = rows.filter((r) => r.role === params.role);
+  if (params.search) {
+    const q = params.search.toLowerCase();
+    rows = rows.filter((r) => r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q));
+  }
+
+  const totalCount = rows.length;
+  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const hasFilters = params.search || params.role;
+
   return (
     <main className="p-8">
       <h1 className="mb-1 text-xl font-semibold">Customers</h1>
-      <p className="mb-6 text-sm text-gray-500">{rows.length} accounts.</p>
+      <p className="mb-6 text-sm text-gray-500">{totalCount} accounts.</p>
+
+      <form className="mb-4 flex flex-wrap items-end gap-3 text-sm">
+        <label className="block">
+          Search
+          <input
+            type="text"
+            name="search"
+            defaultValue={params.search ?? ""}
+            placeholder="Name or email"
+            className="mt-1 block rounded border px-2 py-1.5"
+          />
+        </label>
+        <label className="block">
+          Role
+          <select name="role" defaultValue={params.role ?? ""} className="mt-1 block rounded border px-2 py-1.5">
+            <option value="">All</option>
+            <option value="customer">Customer</option>
+            <option value="admin">Admin</option>
+          </select>
+        </label>
+        <button type="submit" className="rounded bg-gray-900 px-3 py-1.5 text-white">
+          Filter
+        </button>
+        {hasFilters && (
+          <a href="/admin/customers" className="text-gray-500 underline">
+            Clear
+          </a>
+        )}
+      </form>
 
       <table className="w-full text-sm">
         <thead>
@@ -66,7 +119,7 @@ export default async function CustomersPage() {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {pageRows.map((row) => (
             <tr key={row.id} className="border-b">
               <td className="py-2">
                 <Link href={`/admin/customers/${row.id}`} className="underline">
@@ -85,7 +138,9 @@ export default async function CustomersPage() {
         </tbody>
       </table>
 
-      {!rows.length && <p className="mt-4 text-sm text-gray-500">No customers yet.</p>}
+      {!pageRows.length && <p className="mt-4 text-sm text-gray-500">No customers match.</p>}
+
+      <Pagination basePath="/admin/customers" searchParams={params} page={page} totalCount={totalCount} />
     </main>
   );
 }

@@ -33,8 +33,19 @@ function lastNMonthKeys(n: number): string[] {
   return keys;
 }
 
-export default async function AnalyticsPage() {
+const MONTH_RANGE_OPTIONS = [3, 6, 12] as const;
+
+export default async function AnalyticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ months?: string }>;
+}) {
   const { supabase } = await requireAdmin();
+  const params = await searchParams;
+  const monthsRequested = Number(params.months);
+  const monthRange = MONTH_RANGE_OPTIONS.includes(monthsRequested as (typeof MONTH_RANGE_OPTIONS)[number])
+    ? monthsRequested
+    : 6;
 
   const [{ data: profiles }, { data: plans }, { data: orders }] = await Promise.all([
     supabase.from("profiles").select("id, created_at"),
@@ -54,7 +65,7 @@ export default async function AnalyticsPage() {
   const conversionRate = totalPlans > 0 ? (finalizedPlans / totalPlans) * 100 : 0;
   const avgOrderValueCents = paidOrderCount > 0 ? totalRevenueCents / paidOrderCount : 0;
 
-  const months = lastNMonthKeys(6);
+  const months = lastNMonthKeys(monthRange);
 
   const revenueByMonth = new Map<string, number>(months.map((m) => [m, 0]));
   for (const o of paidOrders) {
@@ -117,6 +128,19 @@ export default async function AnalyticsPage() {
         <StatCard label="Conversion rate" value={`${conversionRate.toFixed(1)}%`} sublabel="started → finalized" />
         <StatCard label="Avg order value" value={formatCurrency(avgOrderValueCents)} />
       </div>
+
+      <form className="flex items-center gap-2 text-sm">
+        <span className="text-gray-500">Trend range:</span>
+        {MONTH_RANGE_OPTIONS.map((n) => (
+          <a
+            key={n}
+            href={`/admin/analytics?months=${n}`}
+            className={`rounded px-2 py-1 ${monthRange === n ? "bg-gray-900 text-white" : "border text-gray-600 hover:bg-gray-100"}`}
+          >
+            {n} months
+          </a>
+        ))}
+      </form>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="module-panel p-4">
