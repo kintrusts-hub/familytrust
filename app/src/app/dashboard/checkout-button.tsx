@@ -18,8 +18,16 @@ export function CheckoutButton({ planId, label }: { planId: string; label: strin
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ planId }),
       });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) throw new Error(data.error ?? "Could not start checkout");
+      const data = (await res.json()) as { url?: string; redeemed?: boolean; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Could not start checkout");
+      // A partner-gifted credit skips Stripe entirely (see api/stripe/checkout)
+      // and finalizes the plan server-side — nothing to redirect to but the
+      // dashboard itself.
+      if (data.redeemed) {
+        window.location.href = "/dashboard?checkout=success";
+        return;
+      }
+      if (!data.url) throw new Error(data.error ?? "Could not start checkout");
       window.location.href = data.url;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start checkout");

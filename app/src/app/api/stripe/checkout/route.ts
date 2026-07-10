@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { verifySession } from "@/lib/dal";
 import { getStripe, BUNDLE_PRICE_CENTS, BUNDLE_COUPLE_PRICE_CENTS } from "@/lib/stripe";
 import { findPartnerPlanId } from "@/lib/householdPricing";
+import { createServiceRoleClient } from "@/lib/supabase/server";
+import { findRedeemablePartnerCredit } from "@/lib/channelPartners";
+import { finalizePlan } from "@/lib/finalizePlan";
 
 const BUNDLE_LABELS: Record<string, string> = {
   wills_bundle: "Wills bundle — final documents",
@@ -34,6 +37,52 @@ export async function POST(request: Request) {
     .single();
   if (planError || !plan) {
     return NextResponse.json({ error: planError?.message ?? "Plan not found" }, { status: 404 });
+  }
+
+  // Partner-gifted credit check (Channel Partner Program — GO_TO_MARKET.md
+  // §9.3 flow 3): if this user has an unredeemed invite for this exact
+  // bundle type, skip Stripe entirely. Scoped to this one plan only — a
+  // credit does not currently also cover a linked spouse's plan the way a
+  // Stripe couple-price payment does, so couple-pricing detection below is
+  // skipped on this path by returning early.
+  if (user.email) {
+    const admin = createServiceRoleClient();
+    const credit = await findRedeemablePartnerCredit(admin, user.email, plan.plan_type);
+    if (credit) {
+      const { data: order, error: orderError } = await admin
+        .from("orders")
+        .insert({
+          user_id: user.id,
+          plan_id: planId,
+          bundle_type: plan.plan_type,
+          amount_cents: 0,
+          status: "paid",
+          paid_at: new Date().toISOString(),
+          redeemed_partner_credit_id: credit.id,
+        })
+        .select()
+        .single();
+      if (orderError || !order) {
+        return NextResponse.json({ error: orderError?.message ?? "Could not create order" }, { status: 500 });
+      }
+
+      const { error: creditError } = await admin
+        .from("partner_credits")
+        .update({
+          status: "redeemed",
+          redeemed_by_user_id: user.id,
+          redeemed_plan_id: planId,
+          redeemed_at: new Date().toISOString(),
+        })
+        .eq("id", credit.id);
+      if (creditError) {
+        return NextResponse.json({ error: creditError.message }, { status: 500 });
+      }
+
+      await finalizePlan(admin, planId);
+
+      return NextResponse.json({ redeemed: true });
+    }
   }
 
   const partnerPlanId = await findPartnerPlanId(supabase, plan);
