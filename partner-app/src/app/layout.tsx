@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { createClient } from "@/lib/supabase/server";
@@ -29,13 +30,19 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <div className="module-panel app-shell flex w-full max-w-4xl flex-1 flex-col overflow-hidden">
             <header className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--color-border)" }}>
-              <span className="brand-heading text-lg font-semibold">KinTrusts Partner Portal</span>
-              {user && (
+              <Link href="/" className="brand-heading text-lg font-semibold">
+                KinTrusts Partner Portal
+              </Link>
+              {user ? (
                 <form action={signOut}>
                   <button type="submit" className="text-muted text-sm underline">
                     Sign out
                   </button>
                 </form>
+              ) : (
+                <Link href="/sign-in" className="text-muted text-sm underline">
+                  Sign in
+                </Link>
               )}
             </header>
             <div className="flex flex-1 flex-col">{children}</div>

@@ -42,6 +42,14 @@ const VALUE_PROPS = [
   },
 ];
 
+const PARTNER_AUDIENCE = [
+  "Financial advisors & RIAs",
+  "Banks & credit unions",
+  "Employers & HR benefits",
+  "Insurance agents",
+  "Membership organizations",
+];
+
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col">
@@ -104,6 +112,38 @@ export default function Home() {
             <p className="text-muted text-sm">{item.body}</p>
           </div>
         ))}
+      </section>
+
+      {/* Last section before the shared Footer (layout.tsx) — a promo, not
+          a core product surface, so it links out to the separate partner
+          portal app rather than living as a route in this app (GO_TO_MARKET.md §9.1). */}
+      <section className="mx-auto w-full max-w-3xl px-8 pb-16">
+        <div className="module-panel flex flex-col items-center gap-4 p-8 text-center">
+          <h2 className="brand-heading text-2xl font-semibold">Become a partner</h2>
+          <p className="text-muted max-w-xl text-sm">
+            Have customers, clients, members, or employees who need a Will or Trust? Buy KinTrusts
+            bundles in bulk at a tier discount, then gift or resell them under your own name.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {PARTNER_AUDIENCE.map((a) => (
+              <span
+                key={a}
+                className="rounded-full px-3 py-1 text-xs"
+                style={{ background: "var(--color-background)", color: "var(--color-foreground-muted)" }}
+              >
+                {a}
+              </span>
+            ))}
+          </div>
+          <a
+            href="https://partner.kintrusts.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-primary mt-2"
+          >
+            Become a partner →
+          </a>
+        </div>
       </section>
     </main>
   );

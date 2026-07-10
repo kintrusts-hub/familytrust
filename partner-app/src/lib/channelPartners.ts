@@ -23,7 +23,7 @@ export const TIER_DISCOUNT_PERCENT: Record<PartnerTier, number> = {
 // TRUSTS_REQUIREMENTS.md §13) — individual-unit price, not the couple price,
 // since a partner credit only ever covers one plan (see ../app's checkout
 // route comment on the redemption branch).
-const BUNDLE_PRICE_CENTS: Record<string, number> = {
+export const BUNDLE_PRICE_CENTS: Record<string, number> = {
   wills_bundle: 4900,
   trusts_bundle: 14900,
 };
