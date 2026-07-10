@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/* Same "Continuum" theme tokens as ../app/src/app/globals.css, ported
+   verbatim so the partner portal reads as the same product family. Toggled
+   by next-themes via a `dark` class on <html>. */
+:root {
+  --background: #eef2f7;
+  --background-elevated: #ffffff;
+  --foreground: #131c2b;
+  --foreground-muted: #55697f;
+  --accent: #1d4a73;
+  --accent-contrast: #ffffff;
+  --accent-secondary: #2f6c9e;
+  --border: #d7e2ec;
+  --border-strong: #a9c2da;
+  --thread: #6fa3c9;
+}
+
+.dark {
+  --background: #0c141f;
+  --background-elevated: #131f2e;
+  --foreground: #e7edf5;
+  --foreground-muted: #9fb3c7;
+  --accent: #74acdc;
+  --accent-contrast: #0c141f;
+  --accent-secondary: #9cc7e8;
+  --border: #22344a;
+  --border-strong: #345070;
+  --thread: #4a7fa8;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-elevated: var(--background-elevated);
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-accent: var(--accent);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-thread: var(--thread);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-serif: Charter, "Iowan Old Style", Georgia, serif;
+}
+
+body {
+  background: linear-gradient(160deg, #c9dcee 0%, #e2ebf4 28%, #fbfcfe 58%, #c3d8ec 100%);
+  color: var(--foreground);
+}
+.dark body {
+  background: linear-gradient(160deg, #040810 0%, #0b131e 35%, #101c2b 62%, #060c15 100%);
+}
+
+@layer components {
+  .brand-heading {
+    font-family: var(--font-serif);
+    letter-spacing: 0.01em;
+  }
+
+  .module-panel {
+    background: var(--color-background-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(15, 41, 71, 0.05);
+  }
+  .dark .module-panel {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+
+  .app-shell.module-panel {
+    background: var(--color-background);
+    border-radius: 1.25rem;
+    box-shadow:
+      0 40px 90px -28px rgba(15, 41, 71, 0.35),
+      0 6px 20px rgba(15, 41, 71, 0.1);
+  }
+  .dark .app-shell.module-panel {
+    box-shadow:
+      0 40px 90px -28px rgba(0, 0, 0, 0.7),
+      0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  .btn-primary {
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+    border-radius: 0.625rem;
+    padding: 0.65rem 1.35rem;
+    font-weight: 600;
+    transition:
+      background 0.15s ease,
+      opacity 0.15s ease;
+  }
+  .btn-primary:hover {
+    background: var(--color-accent-secondary);
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-foreground);
+    border-radius: 0.625rem;
+    padding: 0.65rem 1.35rem;
+    transition: border-color 0.15s ease;
+  }
+  .btn-secondary:hover {
+    border-color: var(--color-accent-secondary);
+    color: var(--color-accent-secondary);
+  }
+
+  .field-input {
+    background: var(--color-background-elevated);
+    border: 1px solid var(--color-border);
+    color: var(--color-foreground);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .field-input:focus {
+    outline: 2px solid var(--color-accent-secondary);
+    outline-offset: 1px;
+  }
+
+  .text-muted {
+    color: var(--color-foreground-muted);
+  }
+}

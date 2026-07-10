@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import { ThemeProvider } from "next-themes";
+import { createClient } from "@/lib/supabase/server";
+import { signOut } from "@/lib/dal";
+import "./globals.css";
+
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+
+export const metadata: Metadata = {
+  title: "KinTrusts Partner Portal",
+  description: "Buy KinTrusts Wills & Trusts bundles in bulk and gift or resell them to your customers.",
+};
+
+// Same one-shared-shell layout pattern as ../app/src/app/layout.tsx, trimmed
+// to a single inline header (no Header/Footer components ported — this app
+// has far fewer pages) and no site-wide theme toggle button yet (still
+// respects system dark/light via ThemeProvider's enableSystem).
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  return (
+    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className="flex min-h-dvh flex-col items-center px-4 py-8 sm:px-10 sm:py-16">
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <div className="module-panel app-shell flex w-full max-w-4xl flex-1 flex-col overflow-hidden">
+            <header className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--color-border)" }}>
+              <span className="brand-heading text-lg font-semibold">KinTrusts Partner Portal</span>
+              {user && (
+                <form action={signOut}>
+                  <button type="submit" className="text-muted text-sm underline">
+                    Sign out
+                  </button>
+                </form>
+              )}
+            </header>
+            <div className="flex flex-1 flex-col">{children}</div>
+          </div>
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
