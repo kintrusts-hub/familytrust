@@ -5,6 +5,7 @@ import { ThemeProvider } from "next-themes";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/lib/dal";
 import { Footer } from "@/components/footer";
+import { Logo } from "@/components/logo";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -32,9 +33,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <div className="module-panel app-shell flex w-full max-w-5xl flex-1 flex-col overflow-hidden">
             <header className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--color-border)" }}>
-              <Link href="/" className="brand-heading text-lg font-semibold">
-                KinTrusts Partner Portal
-              </Link>
+              <div className="flex items-center gap-2">
+                <Logo />
+                <span className="text-muted hidden text-xs font-semibold tracking-wide uppercase sm:inline">
+                  Partner Portal
+                </span>
+              </div>
               {user ? (
                 <form action={signOut}>
                   <button type="submit" className="text-muted text-sm underline">
