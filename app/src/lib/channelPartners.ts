@@ -72,6 +72,29 @@ export async function unitsPurchasedInYear(
   return (data ?? []).reduce((sum, row) => sum + row.quantity, 0);
 }
 
+// The floor a partner's tier can't fall below for the given year — i.e. what
+// they closed the *previous* year at (§9 decision log: "on Jan 1, a
+// partner's tier for the new year locks in based on total units purchased
+// in the year that just ended"). No prior-year history row (brand new
+// partner, or a year with zero purchase activity) floors at Bronze. There's
+// no scheduled Jan-1 job that writes this automatically yet — like
+// sendReviewReminderEmail in lib/resend.ts, this is read on demand (here, at
+// the next purchase confirmation) rather than on a cron.
+export async function lockedInTierEnteringYear(
+  supabase: ServiceClient,
+  channelPartnerId: string,
+  year: number
+): Promise<PartnerTier> {
+  const { data } = await supabase
+    .from("channel_partner_tier_history")
+    .select("tier")
+    .eq("channel_partner_id", channelPartnerId)
+    .eq("year", year - 1)
+    .maybeSingle();
+
+  return (data?.tier as PartnerTier | undefined) ?? "bronze";
+}
+
 // Random, unambiguous (no 0/O/1/I) codes — reference_code is read back by an
 // admin off a bank statement memo line (§9.3 flow 1), redemption_code ends
 // up in a customer-facing invite email, so both need to be easy to type/read

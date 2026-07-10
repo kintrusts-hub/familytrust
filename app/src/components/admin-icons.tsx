@@ -69,6 +69,16 @@ export function LegalRulesIcon({ className }: { className?: string }) {
   );
 }
 
+export function ChannelPartnersIcon({ className }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className} aria-hidden="true">
+      <rect x="3" y="10" width="7" height="10" rx="1" />
+      <rect x="14" y="6" width="7" height="14" rx="1" />
+      <path d="M6.5 14v.01M17.5 10v.01M17.5 13v.01" />
+    </svg>
+  );
+}
+
 export function AnalyticsIcon({ className }: { className?: string }) {
   return (
     <svg {...ICON_PROPS} className={className} aria-hidden="true">

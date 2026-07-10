@@ -14,6 +14,14 @@ const STATUS_STYLES: Record<string, string> = {
   accepted: "bg-green-100 text-green-800",
   failed: "bg-red-100 text-red-800",
   refunded: "bg-gray-200 text-gray-700",
+  awaiting_payment: "bg-amber-100 text-amber-800",
+  cancelled: "bg-gray-200 text-gray-700",
+  active: "bg-green-100 text-green-800",
+  suspended: "bg-red-100 text-red-800",
+  available: "bg-gray-200 text-gray-700",
+  invited: "bg-amber-100 text-amber-800",
+  redeemed: "bg-green-100 text-green-800",
+  expired: "bg-gray-200 text-gray-700",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -28,6 +36,14 @@ const STATUS_LABELS: Record<string, string> = {
   accepted: "Accepted",
   failed: "Failed",
   refunded: "Refunded",
+  awaiting_payment: "Awaiting payment",
+  cancelled: "Cancelled",
+  active: "Active",
+  suspended: "Suspended",
+  available: "Available",
+  invited: "Invited",
+  redeemed: "Redeemed",
+  expired: "Expired",
 };
 
 export function StatusBadge({ status }: { status: string }) {
