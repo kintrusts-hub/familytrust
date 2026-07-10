@@ -43,6 +43,17 @@ export async function signUpWithPassword(_state: AuthFormState, formData: FormDa
   });
   if (error) return { error: turnstileError(error.message) };
 
+  // Supabase deliberately returns neither an error nor a session for an
+  // already-registered, already-confirmed email (anti-enumeration — it
+  // won't reveal via an error message that the address is taken). The
+  // documented way to detect this case anyway is an empty identities array
+  // on the returned (dummy) user. Without this check, a repeat signup just
+  // silently no-ops and looks like a bug rather than "you already have an
+  // account."
+  if (data.user && data.user.identities?.length === 0) {
+    return { error: "This email already has an account — try signing in instead." };
+  }
+
   if (!data.session) {
     return { message: "Check your email to confirm your account before signing in." };
   }
