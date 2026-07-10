@@ -17,14 +17,26 @@ export async function signUpWithPassword(
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
   const confirm = String(formData.get("confirm") || "");
+  // Populated by the Turnstile widget (components/turnstile.tsx) — Supabase's
+  // Attack Protection enforces this on the signup grant too, not just sign-in
+  // (confirmed by probing /auth/v1/signup directly: it 400s with
+  // captcha_failed when this is missing). Sign-up didn't render the widget
+  // until this was caught while building the Channel Partner Program's
+  // partner-app, which shares this same Supabase project.
+  const captchaToken = String(formData.get("cf-turnstile-response") || "");
 
   if (!email) return { error: "Enter your email address." };
   if (password.length < 8) return { error: "Password must be at least 8 characters." };
   if (password !== confirm) return { error: "Passwords do not match." };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error) return { error: error.message };
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { captchaToken } });
+  if (error) {
+    if (error.message.toLowerCase().includes("captcha")) {
+      return { error: "Verification expired — refresh the page and try again." };
+    }
+    return { error: error.message };
+  }
 
   if (!data.session) {
     return { message: "Check your email to confirm your account before signing in." };

@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { signUpWithPassword, type AuthFormState } from "@/lib/auth-actions";
+import { Turnstile, type TurnstileStatus } from "@/components/turnstile";
 
 export default function SignUpPage() {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(signUpWithPassword, undefined);
+  const [captchaStatus, setCaptchaStatus] = useState<TurnstileStatus>("pending");
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-8">
@@ -43,9 +45,17 @@ export default function SignUpPage() {
             placeholder="Confirm password"
             className="field-input w-full"
           />
+          <Turnstile onStatusChange={setCaptchaStatus} />
+          {captchaStatus === "error" && (
+            <p className="text-sm text-amber-700">Verification failed to load. Refresh the page and try again.</p>
+          )}
           {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
-          <button disabled={pending} type="submit" className="btn-primary w-full">
-            {pending ? "Creating account…" : "Create partner account"}
+          <button
+            disabled={pending || captchaStatus !== "ready"}
+            type="submit"
+            className="btn-primary w-full"
+          >
+            {pending ? "Creating account…" : captchaStatus === "pending" ? "Verifying…" : "Create partner account"}
           </button>
         </form>
       )}

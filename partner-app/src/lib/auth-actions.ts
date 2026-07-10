@@ -5,6 +5,19 @@ import { createClient } from "@/lib/supabase/server";
 
 export type AuthFormState = { error?: string; message?: string } | undefined;
 
+// captchaToken is populated by the Turnstile widget (components/turnstile.tsx)
+// once solved — Supabase's Attack Protection setting (project-wide, shared
+// with ../app) is what actually verifies it against Cloudflare; this app
+// never talks to Cloudflare directly. Required on *every* password grant/
+// signup call for this Supabase project, not just sign-in — confirmed by
+// probing /auth/v1/signup directly, which is what caught this app's own
+// sign-up/sign-in being broken before this widget was wired in.
+function turnstileError(message: string): string {
+  return message.toLowerCase().includes("captcha")
+    ? "Verification expired — refresh the page and try again."
+    : message;
+}
+
 // The channel_partner_business_name metadata key is what
 // 0018_channel_partners.sql's handle_new_user trigger checks to create a
 // channel_partners + channel_partner_members row instead of the customer
@@ -15,6 +28,7 @@ export async function signUpWithPassword(_state: AuthFormState, formData: FormDa
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
   const confirm = String(formData.get("confirm") || "");
+  const captchaToken = String(formData.get("cf-turnstile-response") || "");
 
   if (!businessName) return { error: "Enter your business name." };
   if (!email) return { error: "Enter your email address." };
@@ -25,9 +39,9 @@ export async function signUpWithPassword(_state: AuthFormState, formData: FormDa
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { channel_partner_business_name: businessName } },
+    options: { data: { channel_partner_business_name: businessName }, captchaToken },
   });
-  if (error) return { error: error.message };
+  if (error) return { error: turnstileError(error.message) };
 
   if (!data.session) {
     return { message: "Check your email to confirm your account before signing in." };
@@ -36,17 +50,15 @@ export async function signUpWithPassword(_state: AuthFormState, formData: FormDa
   redirect("/dashboard");
 }
 
-// No Turnstile here yet, unlike ../app/src/lib/auth-actions.ts's sign-in —
-// see this app's README "what's still missing" list. Add it before this
-// signup is linked anywhere public.
 export async function signInWithPassword(_state: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
+  const captchaToken = String(formData.get("cf-turnstile-response") || "");
   if (!email || !password) return { error: "Enter your email and password." };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: error.message };
+  const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
+  if (error) return { error: turnstileError(error.message) };
 
   redirect("/dashboard");
 }
