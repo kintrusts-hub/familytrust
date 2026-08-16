@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/dal";
+import { requireAdminOrAttorney } from "@/lib/dal";
 import { validateSourceUrl } from "@/lib/urlValidation";
 
 export type NotesActionState = { success: boolean; error?: string } | null;
@@ -28,7 +28,7 @@ export async function saveResearchNotes(
   _prevState: NotesActionState,
   formData: FormData
 ): Promise<NotesActionState> {
-  const { user, supabase } = await requireAdmin();
+  const { user, supabase } = await requireAdminOrAttorney();
   const stateCode = String(formData.get("state_code") || "").toUpperCase();
   const documentType = String(formData.get("document_type") || "");
   const notes = String(formData.get("notes") || "").trim();

@@ -145,3 +145,33 @@ export async function inviteStaffMember(formData: FormData) {
   });
   if (error) throw new Error(error.message);
 }
+
+// Admin invites an attorney — bar number and licensed states are supplied
+// here, by the admin, not entered by the attorney at signup. That's
+// deliberate: 0021_certification_required_for_approval.sql's approval
+// trigger trusts licensed_states to actually reflect a checked license, and
+// letting an invitee self-report it would defeat that. handle_new_user()
+// (0022_attorney_invites.sql) reads this same metadata to create the
+// attorneys row once the invite is accepted.
+export async function inviteAttorney(formData: FormData) {
+  await requireAdmin();
+  const email = String(formData.get("email") || "").trim();
+  const fullName = String(formData.get("full_name") || "").trim();
+  const barNumber = String(formData.get("bar_number") || "").trim();
+  const licensedStates = formData.getAll("licensed_states").map(String).filter(Boolean);
+
+  if (!email || !fullName || !barNumber) {
+    throw new Error("Email, full name, and bar number are required");
+  }
+  if (!licensedStates.length) throw new Error("Select at least one licensed state");
+
+  const admin = createServiceRoleClient();
+  const { error } = await admin.auth.admin.inviteUserByEmail(email, {
+    data: {
+      invited_attorney_full_name: fullName,
+      invited_attorney_bar_number: barNumber,
+      invited_attorney_licensed_states: licensedStates.join(","),
+    },
+  });
+  if (error) throw new Error(error.message);
+}

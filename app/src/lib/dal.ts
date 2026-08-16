@@ -41,6 +41,48 @@ export async function requireAdmin() {
   return { user, supabase };
 }
 
+export type AttorneyProfile = {
+  id: string;
+  fullName: string;
+  barNumber: string;
+  licensedStates: string[];
+};
+
+// Legal-rules review gate — lets in either a full admin (sees every state,
+// same as before) or a licensed attorney (attorneys row present, scoped to
+// their own licensedStates only — enforced by callers, not here, since what
+// "scoped" means differs between the state index and a single state's
+// page). Unlike requireAdmin(), this doesn't redirect based on role alone;
+// callers use the returned isAdmin/attorney to decide what's visible.
+export async function requireAdminOrAttorney() {
+  const { user, supabase } = await verifySession();
+
+  const [{ data: profile }, { data: attorneyRow }] = await Promise.all([
+    supabase.from("profiles").select("role").eq("id", user.id).single(),
+    supabase
+      .from("attorneys")
+      .select("id, full_name, bar_number, licensed_states")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+
+  const isAdmin = profile?.role === "admin";
+  const attorney: AttorneyProfile | null = attorneyRow
+    ? {
+        id: attorneyRow.id,
+        fullName: attorneyRow.full_name,
+        barNumber: attorneyRow.bar_number,
+        licensedStates: attorneyRow.licensed_states ?? [],
+      }
+    : null;
+
+  if (!isAdmin && !attorney) {
+    redirect("/dashboard");
+  }
+
+  return { user, supabase, isAdmin, attorney };
+}
+
 // Shared by sign-in, sign-up, and set-password — after establishing a
 // session, admins land on /admin, everyone else lands on /dashboard.
 // Throws Next.js's internal redirect signal; never actually returns.

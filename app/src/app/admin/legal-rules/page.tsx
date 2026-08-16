@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/dal";
+import { requireAdminOrAttorney } from "@/lib/dal";
 import { US_STATES } from "@/lib/usStates";
+import { inviteAttorney } from "@/lib/invite-actions";
 
 // Directory of all 51 jurisdictions — each links to /admin/legal-rules/[state]
 // for that state's structured rules + research notes. Was previously one
@@ -9,7 +10,15 @@ import { US_STATES } from "@/lib/usStates";
 // document types = up to 204 rows), and put unrelated states' rows next to
 // each other with no natural grouping.
 export default async function LegalRulesIndexPage() {
-  const { supabase } = await requireAdmin();
+  const { supabase, isAdmin, attorney } = await requireAdminOrAttorney();
+
+  // An admin sees every state, same as before. An attorney who isn't also
+  // an admin only ever sees the states they're actually licensed in — the
+  // per-state page enforces this too, but there's no reason to even list
+  // (let alone link to) a state they can't act on.
+  const visibleStates = isAdmin
+    ? US_STATES
+    : US_STATES.filter((s) => attorney?.licensedStates.includes(s.code));
 
   const [{ data: jurisdictions }, { data: rules }, { data: notes }] = await Promise.all([
     supabase.from("jurisdictions").select("id, state_code"),
@@ -42,7 +51,7 @@ export default async function LegalRulesIndexPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-        {US_STATES.map((s) => {
+        {visibleStates.map((s) => {
           const jurisdiction = byCode.get(s.code);
           const counts = jurisdiction ? ruleCounts.get(jurisdiction.id) : undefined;
           const noteCount = jurisdiction ? (noteCounts.get(jurisdiction.id) ?? 0) : 0;
@@ -62,6 +71,61 @@ export default async function LegalRulesIndexPage() {
           );
         })}
       </div>
+
+      {isAdmin && (
+        <div className="mt-8 rounded border p-4">
+          <h2 className="mb-1 font-medium">Invite an attorney</h2>
+          <p className="mb-3 text-sm text-gray-500">
+            Sends an invite email. Set their bar number and licensed states here — the attorney
+            doesn&apos;t enter these themselves, since the approval workflow trusts this to already
+            be checked. Their account will only ever see the states listed below.
+          </p>
+          <form action={inviteAttorney} className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <input
+                type="text"
+                name="full_name"
+                required
+                placeholder="Full name"
+                className="rounded border px-3 py-2 text-sm"
+              />
+              <input
+                type="email"
+                name="email"
+                required
+                placeholder="attorney@example.com"
+                className="rounded border px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                name="bar_number"
+                required
+                placeholder="Bar number"
+                className="rounded border px-3 py-2 text-sm"
+              />
+            </div>
+            <label className="block text-sm">
+              Licensed states (ctrl/cmd-click to select more than one)
+              <select
+                name="licensed_states"
+                multiple
+                required
+                size={8}
+                className="mt-1 w-full rounded border px-3 py-2 text-sm"
+              >
+                {US_STATES.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className="rounded bg-black px-3 py-2 text-sm text-white">
+              Send invite
+            </button>
+          </form>
+        </div>
+      )}
     </main>
   );
 }

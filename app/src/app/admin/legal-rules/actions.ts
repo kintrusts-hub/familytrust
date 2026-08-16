@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/dal";
+import { requireAdminOrAttorney } from "@/lib/dal";
 import { validateSourceUrl } from "@/lib/urlValidation";
 
 export type ActionState = { success: boolean; error?: string } | null;
@@ -10,8 +10,11 @@ export type ActionState = { success: boolean; error?: string } | null;
 // comment) — every new rule starts as 'draft' regardless of who enters it,
 // so nothing takes effect in generated documents (lib/legalRules.ts only
 // reads status = 'approved') until a separate, deliberate approve step.
+// requireAdminOrAttorney() lets a licensed attorney in too; RLS
+// (0020_attorney_review.sql) is what actually restricts them to their own
+// licensed_states — an out-of-scope insert fails there, not here.
 export async function createRule(_prevState: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminOrAttorney();
 
   const stateCode = String(formData.get("state_code") || "").toUpperCase();
   const documentType = String(formData.get("document_type") || "");
@@ -64,9 +67,18 @@ export async function createRule(_prevState: ActionState, formData: FormData): P
 // time — lib/legalRules.ts relies on that (.maybeSingle() would throw on
 // more than one match), so approving a new rule retires whichever rule
 // currently holds that state+document type first.
+//
+// certification_id is required in practice: the DB trigger
+// (0021_certification_required_for_approval.sql) rejects any update that
+// sets status = 'approved' without one that (a) covers this exact
+// document_type and (b) belongs to an attorney licensed in this
+// jurisdiction — so a missing/mismatched certification surfaces as a thrown
+// Postgres error here, not a silent no-op.
 export async function approveRule(formData: FormData): Promise<void> {
-  const { user, supabase } = await requireAdmin();
+  const { user, supabase } = await requireAdminOrAttorney();
   const ruleId = String(formData.get("rule_id"));
+  const certificationId = String(formData.get("certification_id") || "");
+  if (!certificationId) throw new Error("Select a certification that covers this document type first.");
 
   const { data: rule, error: ruleError } = await supabase
     .from("document_type_rules")
@@ -85,7 +97,12 @@ export async function approveRule(formData: FormData): Promise<void> {
 
   const { error } = await supabase
     .from("document_type_rules")
-    .update({ status: "approved", reviewed_by: user.email ?? user.id, reviewed_at: new Date().toISOString() })
+    .update({
+      status: "approved",
+      certification_id: certificationId,
+      reviewed_by: user.email ?? user.id,
+      reviewed_at: new Date().toISOString(),
+    })
     .eq("id", ruleId);
   if (error) throw new Error(error.message);
 
@@ -93,7 +110,7 @@ export async function approveRule(formData: FormData): Promise<void> {
 }
 
 export async function retireRule(formData: FormData): Promise<void> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminOrAttorney();
   const ruleId = String(formData.get("rule_id"));
 
   const { error } = await supabase

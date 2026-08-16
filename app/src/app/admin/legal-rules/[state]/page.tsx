@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/dal";
+import { redirect } from "next/navigation";
+import { requireAdminOrAttorney } from "@/lib/dal";
 import { US_STATES } from "@/lib/usStates";
 import { RULESET_DOCUMENT_TYPES } from "@/lib/documentTypeLabels";
 import { approveRule, retireRule } from "../actions";
 import { CreateRuleForm } from "../rule-form";
 import { ResearchNotesForm } from "./notes-form";
+import { CertificationForm } from "./certification-form";
 
 type RuleRow = {
   id: string;
@@ -25,6 +27,15 @@ type NoteRow = {
   links: { url: string; label: string }[];
 };
 
+type CertificationRow = {
+  id: string;
+  document_types: string[];
+  letter_storage_key: string;
+  signed_date: string;
+  notes: string | null;
+  attorneys: { full_name: string; bar_number: string } | null;
+};
+
 const STATUS_STYLES: Record<string, string> = {
   draft: "bg-amber-100 text-amber-800",
   approved: "bg-green-100 text-green-800",
@@ -39,7 +50,15 @@ export default async function StateLegalRulesPage({
   const { state: stateParam } = await params;
   const stateCode = stateParam.toUpperCase();
   const stateName = US_STATES.find((s) => s.code === stateCode)?.name ?? stateCode;
-  const { supabase } = await requireAdmin();
+  const { supabase, isAdmin, attorney } = await requireAdminOrAttorney();
+
+  // An attorney who isn't also a full admin can only open states they're
+  // actually licensed in — RLS would return empty results for the rest
+  // anyway, but redirecting avoids showing a confusing blank review screen
+  // for a state they have no business looking at.
+  if (!isAdmin && !attorney?.licensedStates.includes(stateCode)) {
+    redirect("/admin/legal-rules");
+  }
 
   const { data: jurisdiction } = await supabase
     .from("jurisdictions")
@@ -47,7 +66,7 @@ export default async function StateLegalRulesPage({
     .eq("state_code", stateCode)
     .maybeSingle();
 
-  const [{ data: rules }, { data: notes }] = jurisdiction
+  const [{ data: rules }, { data: notes }, { data: certifications }] = jurisdiction
     ? await Promise.all([
         supabase
           .from("document_type_rules")
@@ -60,11 +79,27 @@ export default async function StateLegalRulesPage({
           .from("state_research_notes")
           .select("document_type, notes, links")
           .eq("jurisdiction_id", jurisdiction.id),
+        supabase
+          .from("rule_certifications")
+          .select("id, document_types, letter_storage_key, signed_date, notes, attorneys(full_name, bar_number)")
+          .eq("jurisdiction_id", jurisdiction.id)
+          .order("signed_date", { ascending: false }),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }];
 
   const rulesTyped = (rules ?? []) as unknown as RuleRow[];
   const notesByType = new Map(((notes ?? []) as unknown as NoteRow[]).map((n) => [n.document_type, n]));
+  const certificationsTyped = (certifications ?? []) as unknown as CertificationRow[];
+
+  const certificationLinks = await Promise.all(
+    certificationsTyped.map(async (cert) => {
+      const { data: signed } = await supabase.storage
+        .from("attorney-certifications")
+        .createSignedUrl(cert.letter_storage_key, 60 * 10);
+      return [cert.id, signed?.signedUrl ?? null] as const;
+    })
+  );
+  const certificationUrlById = new Map(certificationLinks);
 
   return (
     <main className="space-y-6 p-8">
@@ -131,14 +166,40 @@ export default async function StateLegalRulesPage({
                   )}
                 </td>
                 <td className="py-2">
-                  {rule.status !== "approved" && (
-                    <form action={approveRule} className="inline">
-                      <input type="hidden" name="rule_id" value={rule.id} />
-                      <button type="submit" className="text-xs text-green-700 underline">
-                        Approve
-                      </button>
-                    </form>
-                  )}
+                  {rule.status !== "approved" &&
+                    (() => {
+                      const qualifying = certificationsTyped.filter((c) =>
+                        c.document_types.includes(rule.document_type)
+                      );
+                      if (!qualifying.length) {
+                        return (
+                          <span className="text-xs text-gray-400">
+                            Needs a certification covering this document type
+                          </span>
+                        );
+                      }
+                      return (
+                        <form action={approveRule} className="inline-flex items-center gap-2">
+                          <input type="hidden" name="rule_id" value={rule.id} />
+                          <select
+                            name="certification_id"
+                            required
+                            className="field-input py-0.5 text-xs"
+                            defaultValue={qualifying[0].id}
+                          >
+                            {qualifying.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.attorneys?.full_name ?? "Attorney"} —{" "}
+                                {new Date(c.signed_date).toLocaleDateString()}
+                              </option>
+                            ))}
+                          </select>
+                          <button type="submit" className="text-xs text-green-700 underline">
+                            Approve
+                          </button>
+                        </form>
+                      );
+                    })()}
                   {rule.status !== "retired" && (
                     <form action={retireRule} className="ml-3 inline">
                       <input type="hidden" name="rule_id" value={rule.id} />
@@ -153,6 +214,38 @@ export default async function StateLegalRulesPage({
           </tbody>
         </table>
         {!rulesTyped.length && <p className="mt-4 text-sm text-gray-500">No rules entered yet.</p>}
+      </div>
+
+      <div className="space-y-3">
+        <h2 className="text-lg font-medium">Attorney Certifications</h2>
+        {certificationsTyped.length > 0 ? (
+          <ul className="space-y-2">
+            {certificationsTyped.map((cert) => (
+              <li key={cert.id} className="module-panel p-3 text-sm">
+                <p className="font-medium">
+                  {cert.attorneys?.full_name ?? "Attorney"}
+                  {cert.attorneys?.bar_number ? ` (Bar #${cert.attorneys.bar_number})` : ""} — signed{" "}
+                  {new Date(cert.signed_date).toLocaleDateString()}
+                </p>
+                <p className="text-muted text-xs">Covers: {cert.document_types.join(", ")}</p>
+                {cert.notes && <p className="text-muted mt-1 text-xs">{cert.notes}</p>}
+                {certificationUrlById.get(cert.id) && (
+                  <a
+                    href={certificationUrlById.get(cert.id)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs underline"
+                  >
+                    View signed letter
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted text-sm">No certifications uploaded for {stateName} yet.</p>
+        )}
+        {attorney?.licensedStates.includes(stateCode) && <CertificationForm stateCode={stateCode} />}
       </div>
 
       <div className="space-y-4">
