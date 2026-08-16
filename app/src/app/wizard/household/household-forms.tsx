@@ -3,7 +3,6 @@
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { HelperText } from "@/components/helper-text";
-import { US_STATES } from "@/lib/usStates";
 import { saveHousehold, generateDraft, saveMaritalStatus, addChild, removeChild } from "./actions";
 
 export function HouseholdForm({
@@ -11,11 +10,13 @@ export function HouseholdForm({
   defaultFullName,
   defaultAddress,
   defaultStateOfExecution,
+  availableStates,
 }: {
   planId: string;
   defaultFullName: string;
   defaultAddress: string;
   defaultStateOfExecution: string;
+  availableStates: { code: string; name: string }[];
 }) {
   const [state, formAction] = useActionState(saveHousehold, null);
 
@@ -47,24 +48,33 @@ export function HouseholdForm({
       <label className="block text-sm">
         State of execution
         <HelperText questionKey="state_of_execution" />
-        <select
-          key={defaultStateOfExecution}
-          name="state_of_execution"
-          defaultValue={defaultStateOfExecution}
-          required
-          className="field-input mt-1 w-full"
-        >
-          {US_STATES.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+        {availableStates.length > 0 ? (
+          <select
+            key={defaultStateOfExecution}
+            name="state_of_execution"
+            defaultValue={defaultStateOfExecution}
+            required
+            className="field-input mt-1 w-full"
+          >
+            {availableStates.map((s) => (
+              <option key={s.code} value={s.code}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <p className="text-muted mt-1 text-sm">
+            The Wills bundle isn&apos;t available in any state yet.
+          </p>
+        )}
       </label>
 
       <div className="flex items-center gap-2">
-        <SubmitButton pendingText="Saving…">Save</SubmitButton>
+        <SubmitButton pendingText="Saving…" disabled={availableStates.length === 0}>
+          Save
+        </SubmitButton>
         {state?.success && <span className="text-sm text-green-700">Saved.</span>}
+        {state?.error && <span className="text-sm text-red-600">{state.error}</span>}
       </div>
     </form>
   );

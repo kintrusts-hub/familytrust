@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
 import { WizardStepper } from "@/components/wizard-stepper";
+import { getAvailableStates } from "@/lib/availableStates";
 import { HouseholdForm, FamilyForm, AddChildForm, ChildrenList } from "./household-forms";
 
 export default async function WizardHouseholdPage({
@@ -28,6 +29,8 @@ export default async function WizardHouseholdPage({
     .select("state_of_execution")
     .eq("id", planId)
     .maybeSingle();
+
+  const availableStates = await getAvailableStates(supabase, "wills_bundle");
 
   const { data: testatorResponse } = await supabase
     .from("intake_responses")
@@ -66,7 +69,8 @@ export default async function WizardHouseholdPage({
         planId={planId}
         defaultFullName={testator.fullName ?? ""}
         defaultAddress={testator.address ?? ""}
-        defaultStateOfExecution={plan?.state_of_execution ?? "IL"}
+        defaultStateOfExecution={plan?.state_of_execution ?? availableStates[0]?.code ?? ""}
+        availableStates={availableStates}
       />
 
       <FamilyForm

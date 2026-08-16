@@ -5,8 +5,9 @@ import { verifySession } from "@/lib/dal";
 import { generateLastWillDocument } from "@/lib/generation/lastWill";
 import { isPlanFinalized } from "@/lib/planStatus";
 import { markDocumentStale } from "@/lib/documentStatus";
+import { isStateAvailable } from "@/lib/availableStates";
 
-export type ActionState = { success: boolean } | null;
+export type ActionState = { success: boolean; error?: string } | null;
 
 type FamilyAnswer = {
   maritalStatus?: string;
@@ -106,6 +107,9 @@ export async function saveHousehold(_prevState: ActionState, formData: FormData)
   const stateOfExecution = String(formData.get("state_of_execution") || "")
     .trim()
     .toUpperCase();
+  if (!(await isStateAvailable(supabase, "wills_bundle", stateOfExecution))) {
+    return { success: false, error: `The Wills bundle isn't available in ${stateOfExecution} yet.` };
+  }
 
   const { error } = await supabase
     .from("intake_responses")

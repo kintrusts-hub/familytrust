@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
 import { TrustWizardStepper } from "@/components/trust-wizard-stepper";
+import { getAvailableStates } from "@/lib/availableStates";
 import { GrantorForm } from "./grantor-form";
 import type { GrantorAnswer } from "./actions";
 
@@ -30,6 +31,8 @@ export default async function WizardTrustGrantorPage({
     .eq("id", planId)
     .maybeSingle();
 
+  const availableStates = await getAvailableStates(supabase, "trusts_bundle");
+
   const { data: grantorResponse } = await supabase
     .from("intake_responses")
     .select("answer")
@@ -58,7 +61,8 @@ export default async function WizardTrustGrantorPage({
         defaultFullName={grantor.fullName ?? ""}
         defaultAddress={grantor.address ?? ""}
         defaultTrustName={grantor.trustName ?? ""}
-        defaultStateOfExecution={plan?.state_of_execution ?? "IL"}
+        defaultStateOfExecution={plan?.state_of_execution ?? availableStates[0]?.code ?? ""}
+        availableStates={availableStates}
       />
 
       <Link href={`/wizard/trust-trustee?plan=${planId}`} className="block text-sm underline">

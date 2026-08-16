@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
+import { isStateAvailable } from "@/lib/availableStates";
 
 export type ActionState = { success: boolean } | null;
 
@@ -36,6 +37,9 @@ const V1_DOCUMENT_TYPES = [
 export async function startPlan(formData: FormData) {
   const { user, supabase } = await verifySession();
   const stateOfExecution = String(formData.get("state") || "IL").toUpperCase();
+  if (!(await isStateAvailable(supabase, "wills_bundle", stateOfExecution))) {
+    throw new Error(`The Wills bundle isn't available in ${stateOfExecution} yet.`);
+  }
   const householdId = await getHouseholdId(supabase, user.id);
 
   const { data: plan, error } = await supabase
@@ -82,6 +86,9 @@ const TRUST_V1_DOCUMENT_TYPES = [
 export async function startTrustPlan(formData: FormData) {
   const { user, supabase } = await verifySession();
   const stateOfExecution = String(formData.get("state") || "IL").toUpperCase();
+  if (!(await isStateAvailable(supabase, "trusts_bundle", stateOfExecution))) {
+    throw new Error(`The Trusts bundle isn't available in ${stateOfExecution} yet.`);
+  }
   const householdId = await getHouseholdId(supabase, user.id);
 
   const { data: plan, error } = await supabase

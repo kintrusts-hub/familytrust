@@ -6,7 +6,7 @@ import { DocumentIcon } from "@/components/document-icons";
 import { StatusBadge } from "@/components/status-badge";
 import { BUNDLE_PRICE_CENTS, BUNDLE_COUPLE_PRICE_CENTS } from "@/lib/stripe";
 import { findPartnerPlanId } from "@/lib/householdPricing";
-import { US_STATES } from "@/lib/usStates";
+import { getAvailableStates } from "@/lib/availableStates";
 
 const formatPrice = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "usd" }).format(cents / 100);
@@ -88,6 +88,11 @@ export default async function DashboardPage() {
 
   const hasWillsPlan = plans?.some((p) => p.plan_type === "wills_bundle") ?? false;
   const hasTrustsPlan = plans?.some((p) => p.plan_type === "trusts_bundle") ?? false;
+
+  const [willsStates, trustsStates] = await Promise.all([
+    !hasWillsPlan ? getAvailableStates(supabase, "wills_bundle") : Promise.resolve([]),
+    !hasTrustsPlan ? getAvailableStates(supabase, "trusts_bundle") : Promise.resolve([]),
+  ]);
 
   const partnerPlanIds = new Map<string, string | null>();
   await Promise.all(
@@ -189,17 +194,23 @@ export default async function DashboardPage() {
       {!hasWillsPlan && (
         <form action={startPlan} className="module-panel space-y-3 p-4">
           <p className="text-sm">Start your Wills bundle:</p>
-          <label className="block text-sm">
-            State of execution
-            <select name="state" defaultValue="IL" className="field-input mt-1 w-full">
-              {US_STATES.map((s) => (
-                <option key={s.code} value={s.code}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="btn-primary">
+          {willsStates.length > 0 ? (
+            <label className="block text-sm">
+              State of execution
+              <select name="state" defaultValue={willsStates[0].code} className="field-input mt-1 w-full">
+                {willsStates.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="text-muted text-sm">
+              The Wills bundle isn&apos;t available in any state yet — check back soon.
+            </p>
+          )}
+          <button type="submit" className="btn-primary" disabled={willsStates.length === 0}>
             Start my Wills bundle
           </button>
         </form>
@@ -211,17 +222,23 @@ export default async function DashboardPage() {
             Start your Trusts bundle (Revocable Living Trust, pour-over will, Certificate of
             Trust):
           </p>
-          <label className="block text-sm">
-            State of execution
-            <select name="state" defaultValue="IL" className="field-input mt-1 w-full">
-              {US_STATES.map((s) => (
-                <option key={s.code} value={s.code}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="btn-primary">
+          {trustsStates.length > 0 ? (
+            <label className="block text-sm">
+              State of execution
+              <select name="state" defaultValue={trustsStates[0].code} className="field-input mt-1 w-full">
+                {trustsStates.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="text-muted text-sm">
+              The Trusts bundle isn&apos;t available in any state yet — check back soon.
+            </p>
+          )}
+          <button type="submit" className="btn-primary" disabled={trustsStates.length === 0}>
             Start my Trusts bundle
           </button>
         </form>
