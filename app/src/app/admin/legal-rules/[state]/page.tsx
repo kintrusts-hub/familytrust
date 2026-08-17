@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireAdminOrAttorney } from "@/lib/dal";
 import { US_STATES } from "@/lib/usStates";
 import { RULESET_DOCUMENT_TYPES } from "@/lib/documentTypeLabels";
-import { approveRule, retireRule } from "../actions";
+import { approveRule, adminApproveRule, retireRule } from "../actions";
 import { CreateRuleForm } from "../rule-form";
 import { ResearchNotesForm } from "./notes-form";
 import { CertificationForm } from "./certification-form";
@@ -19,6 +19,12 @@ type RuleRow = {
   status: string;
   reviewed_by: string | null;
   reviewed_at: string | null;
+  approved_via: string | null;
+};
+
+const APPROVAL_METHOD_LABELS: Record<string, string> = {
+  attorney_certification: "attorney certified",
+  admin_source_verification: "admin verified",
 };
 
 type NoteRow = {
@@ -71,7 +77,7 @@ export default async function StateLegalRulesPage({
         supabase
           .from("document_type_rules")
           .select(
-            "id, document_type, witness_count, notarization_required, self_proving_affidavit_available, rule_source_citation, rule_source_url, status, reviewed_by, reviewed_at"
+            "id, document_type, witness_count, notarization_required, self_proving_affidavit_available, rule_source_citation, rule_source_url, status, reviewed_by, reviewed_at, approved_via"
           )
           .eq("jurisdiction_id", jurisdiction.id)
           .order("document_type", { ascending: true }),
@@ -160,6 +166,14 @@ export default async function StateLegalRulesPage({
                       {rule.reviewed_by}
                       <br />
                       {rule.reviewed_at ? new Date(rule.reviewed_at).toLocaleDateString() : ""}
+                      {rule.approved_via && (
+                        <>
+                          {" "}
+                          <span className="text-gray-400">
+                            ({APPROVAL_METHOD_LABELS[rule.approved_via] ?? rule.approved_via})
+                          </span>
+                        </>
+                      )}
                     </>
                   ) : (
                     "—"
@@ -200,6 +214,24 @@ export default async function StateLegalRulesPage({
                         </form>
                       );
                     })()}
+                  {isAdmin &&
+                    rule.status !== "approved" &&
+                    (rule.rule_source_url ? (
+                      <form action={adminApproveRule} className="ml-3 inline">
+                        <input type="hidden" name="rule_id" value={rule.id} />
+                        <button
+                          type="submit"
+                          className="text-xs text-blue-700 underline"
+                          title={`Approves directly against ${rule.rule_source_url}, no attorney certification`}
+                        >
+                          Approve (admin, via source)
+                        </button>
+                      </form>
+                    ) : (
+                      <span className="ml-3 text-xs text-gray-400">
+                        Add a source URL to enable admin approval
+                      </span>
+                    ))}
                   {rule.status !== "retired" && (
                     <form action={retireRule} className="ml-3 inline">
                       <input type="hidden" name="rule_id" value={rule.id} />

@@ -3,8 +3,28 @@
 import { revalidatePath } from "next/cache";
 import { requireAdminOrAttorney } from "@/lib/dal";
 import { validateSourceUrl } from "@/lib/urlValidation";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type ActionState = { success: boolean; error?: string } | null;
+
+// Shared by both approval paths — only one rule should be "approved" per
+// (jurisdiction, document_type) at a time (lib/legalRules.ts relies on
+// that; .maybeSingle() would throw on more than one match), so approving a
+// new rule retires whichever rule currently holds that state+document type
+// first, regardless of which path approves the new one.
+async function retirePreviousApproval(
+  supabase: SupabaseClient,
+  jurisdictionId: string,
+  documentType: string
+): Promise<void> {
+  const { error } = await supabase
+    .from("document_type_rules")
+    .update({ status: "retired" })
+    .eq("jurisdiction_id", jurisdictionId)
+    .eq("document_type", documentType)
+    .eq("status", "approved");
+  if (error) throw new Error(error.message);
+}
 
 // Written by the counsel-review process (0001_init.sql's document_type_rules
 // comment) — every new rule starts as 'draft' regardless of who enters it,
@@ -63,11 +83,6 @@ export async function createRule(_prevState: ActionState, formData: FormData): P
   return { success: true };
 }
 
-// Only one rule should be "approved" per (jurisdiction, document_type) at a
-// time — lib/legalRules.ts relies on that (.maybeSingle() would throw on
-// more than one match), so approving a new rule retires whichever rule
-// currently holds that state+document type first.
-//
 // certification_id is required in practice: the DB trigger
 // (0021_certification_required_for_approval.sql) rejects any update that
 // sets status = 'approved' without one that (a) covers this exact
@@ -87,19 +102,54 @@ export async function approveRule(formData: FormData): Promise<void> {
     .single();
   if (ruleError || !rule) throw new Error(ruleError?.message ?? "Rule not found");
 
-  const { error: retireError } = await supabase
-    .from("document_type_rules")
-    .update({ status: "retired" })
-    .eq("jurisdiction_id", rule.jurisdiction_id)
-    .eq("document_type", rule.document_type)
-    .eq("status", "approved");
-  if (retireError) throw new Error(retireError.message);
+  await retirePreviousApproval(supabase, rule.jurisdiction_id, rule.document_type);
 
   const { error } = await supabase
     .from("document_type_rules")
     .update({
       status: "approved",
       certification_id: certificationId,
+      reviewed_by: user.email ?? user.id,
+      reviewed_at: new Date().toISOString(),
+    })
+    .eq("id", ruleId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/admin", "layout");
+}
+
+// The second approval path (0023_admin_source_verification_approval.sql):
+// an admin can approve directly against the government source already
+// cited on the row, without waiting on an attorney certification. Still a
+// real check, not a rubber stamp — the DB trigger requires rule_source_url
+// to be populated (validateSourceUrl() already confirmed it resolves, back
+// when createRule saved it) and requires the actor to actually be an admin,
+// so an attorney can't use this as a shortcut around their own
+// certification. Sets certification_id to null explicitly so this path can
+// never be mistaken for an attorney-certified approval — approved_via (set
+// by the trigger) is what the UI reads to label which one happened.
+export async function adminApproveRule(formData: FormData): Promise<void> {
+  const { user, isAdmin, supabase } = await requireAdminOrAttorney();
+  if (!isAdmin) throw new Error("Only an admin can approve directly against a cited source.");
+  const ruleId = String(formData.get("rule_id"));
+
+  const { data: rule, error: ruleError } = await supabase
+    .from("document_type_rules")
+    .select("jurisdiction_id, document_type, rule_source_url")
+    .eq("id", ruleId)
+    .single();
+  if (ruleError || !rule) throw new Error(ruleError?.message ?? "Rule not found");
+  if (!rule.rule_source_url) {
+    throw new Error("Add a source URL to this rule (via Add a rule) before approving it this way.");
+  }
+
+  await retirePreviousApproval(supabase, rule.jurisdiction_id, rule.document_type);
+
+  const { error } = await supabase
+    .from("document_type_rules")
+    .update({
+      status: "approved",
+      certification_id: null,
       reviewed_by: user.email ?? user.id,
       reviewed_at: new Date().toISOString(),
     })
