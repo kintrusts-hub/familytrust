@@ -66,8 +66,6 @@ function DownloadIcon({ className }: { className?: string }) {
   );
 }
 
-type DocumentVersionRow = { pdf_storage_key: string | null; version_number: number };
-
 export default async function DashboardPage() {
   const { user, supabase } = await verifySession();
 
@@ -80,9 +78,7 @@ export default async function DashboardPage() {
 
   const { data: plans } = await supabase
     .from("plans")
-    .select(
-      "id, plan_type, state_of_execution, status, household_id, user_id, documents(id, document_type, status, document_versions(pdf_storage_key, version_number))"
-    )
+    .select("id, plan_type, state_of_execution, status, household_id, user_id, documents(id, document_type, status)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
@@ -101,23 +97,6 @@ export default async function DashboardPage() {
       .map(async (p) => {
         partnerPlanIds.set(p.id, await findPartnerPlanId(supabase, p));
       })
-  );
-
-  const readyDocs = (plans ?? []).flatMap((p) => p.documents ?? []).filter((d) => d.status === "ready");
-  const downloadUrls = new Map<string, string>();
-  await Promise.all(
-    readyDocs.map(async (doc) => {
-      const versions = (doc.document_versions ?? []) as unknown as DocumentVersionRow[];
-      const latest = versions.reduce<DocumentVersionRow | null>(
-        (best, v) => (!best || v.version_number > best.version_number ? v : best),
-        null
-      );
-      if (!latest?.pdf_storage_key) return;
-      const { data: signed } = await supabase.storage
-        .from("documents")
-        .createSignedUrl(latest.pdf_storage_key, 60 * 10);
-      if (signed?.signedUrl) downloadUrls.set(doc.id, signed.signedUrl);
-    })
   );
 
   // Distinguishes each bundle's "core" document(s) — generated together by
@@ -150,9 +129,9 @@ export default async function DashboardPage() {
           <StatusBadge status={doc.status} />
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {downloadUrls.has(doc.id) && (
+          {doc.status === "ready" && (
             <a
-              href={downloadUrls.get(doc.id)}
+              href={`/api/documents/${doc.id}/download`}
               className="btn-secondary p-1.5"
               title="Download PDF"
               aria-label={`Download ${DOCUMENT_LABELS[doc.document_type] ?? doc.document_type}`}
