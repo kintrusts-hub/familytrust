@@ -8,14 +8,8 @@ export const metadata: Metadata = {
 export default function CookiePolicyPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 p-8">
-      <div className="mb-8 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-        <strong>Draft — pending legal review.</strong> This page describes how KinTrusts is built
-        to use cookies today, but hasn&apos;t been reviewed by counsel and isn&apos;t yet in
-        effect as a binding policy.
-      </div>
-
       <h1 className="brand-heading mb-2 text-3xl font-semibold">Cookie Policy</h1>
-      <p className="text-muted mb-8 text-sm">Last updated: draft, not yet published.</p>
+      <p className="text-muted mb-8 text-sm">Last updated: August 17, 2026.</p>
 
       <div className="space-y-8 text-base leading-relaxed">
         <section>
