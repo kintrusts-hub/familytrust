@@ -26,6 +26,7 @@ const BUNDLES = [
     tagline: "The essentials — covers what happens after you're gone and while you're incapacitated.",
     single: WILLS_BUNDLE_PRICE_CENTS,
     couple: WILLS_BUNDLE_COUPLE_PRICE_CENTS,
+    coupleNote: "for you and your spouse",
     documents: [
       { type: "last_will", label: "Last Will and Testament" },
       { type: "durable_poa", label: "Durable Power of Attorney" },
@@ -41,6 +42,7 @@ const BUNDLES = [
     tagline: "Avoids probate and covers incapacity — best if you own real estate or want privacy.",
     single: TRUSTS_BUNDLE_PRICE_CENTS,
     couple: TRUSTS_BUNDLE_COUPLE_PRICE_CENTS,
+    coupleNote: "as a single joint trust for you and your spouse",
     documents: [
       { type: "rlt", label: "Revocable Living Trust" },
       { type: "pour_over_will", label: "Pour-Over Will" },
@@ -66,7 +68,7 @@ const FAQ = [
   },
   {
     q: "How does couple pricing work?",
-    a: "If you and your spouse each build a plan of the same bundle, you can pay once for both instead of paying the single price twice.",
+    a: "For the Wills bundle, you and your spouse each build your own plan and pay once for both instead of twice. For the Trusts bundle, you can instead choose a single joint trust that names you both as co-grantors from the start — one shared trust, one price, though each spouse still gets their own pour-over will.",
   },
   {
     q: "Can I get both bundles?",
@@ -108,7 +110,7 @@ export default function PricingPage() {
               <strong style={{ color: "var(--color-foreground)", fontVariantNumeric: "tabular-nums" }}>
                 {formatPrice(bundle.couple)}
               </strong>{" "}
-              for you and your spouse
+              {bundle.coupleNote}
             </div>
 
             <ul className="my-5 flex-1 space-y-3">

@@ -17,6 +17,7 @@ const BUNDLES = [
     documents: "Last Will, Durable POA, Healthcare POA, Advance Directive, HIPAA Authorization",
     single: WILLS_BUNDLE_PRICE_CENTS,
     couple: WILLS_BUNDLE_COUPLE_PRICE_CENTS,
+    coupleNote: "for you and your spouse",
   },
   {
     name: "Trusts bundle",
@@ -24,6 +25,7 @@ const BUNDLES = [
       "Living Trust, Pour-Over Will, Certificate of Trust, Bill of Transfer, Healthcare POA, Advance Directive, Durable POA, HIPAA Authorization",
     single: TRUSTS_BUNDLE_PRICE_CENTS,
     couple: TRUSTS_BUNDLE_COUPLE_PRICE_CENTS,
+    coupleNote: "as a single joint trust for you and your spouse",
   },
 ];
 
@@ -93,7 +95,7 @@ export default function Home() {
                 <strong style={{ color: "var(--color-foreground)", fontVariantNumeric: "tabular-nums" }}>
                   {formatPrice(bundle.couple)}
                 </strong>{" "}
-                for you and your spouse
+                {bundle.coupleNote}
               </div>
             </div>
           ))}
