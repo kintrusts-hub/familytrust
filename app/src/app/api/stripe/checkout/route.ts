@@ -32,7 +32,7 @@ export async function POST(request: Request) {
 
   const { data: plan, error: planError } = await supabase
     .from("plans")
-    .select("id, plan_type, household_id, user_id")
+    .select("id, plan_type, household_id, user_id, trust_structure")
     .eq("id", planId)
     .single();
   if (planError || !plan) {
@@ -86,7 +86,8 @@ export async function POST(request: Request) {
   }
 
   const partnerPlanId = await findPartnerPlanId(supabase, plan);
-  const amountCents = partnerPlanId
+  const isJointTrust = plan.trust_structure === "joint";
+  const amountCents = partnerPlanId || isJointTrust
     ? BUNDLE_COUPLE_PRICE_CENTS[plan.plan_type]
     : BUNDLE_PRICE_CENTS[plan.plan_type];
   if (!amountCents) {
@@ -111,7 +112,7 @@ export async function POST(request: Request) {
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const cancelPath = BUNDLE_CANCEL_PATHS[plan.plan_type] ?? "/dashboard";
-  const labels = partnerPlanId ? BUNDLE_COUPLE_LABELS : BUNDLE_LABELS;
+  const labels = partnerPlanId || isJointTrust ? BUNDLE_COUPLE_LABELS : BUNDLE_LABELS;
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     customer_email: user.email,

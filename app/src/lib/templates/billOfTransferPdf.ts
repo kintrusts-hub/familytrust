@@ -4,6 +4,8 @@ import { MARGIN, drawWatermark, drawFooter } from "./pdfHelpers";
 
 export type BillOfTransferData = {
   grantorName: string;
+  isJoint?: boolean;
+  coGrantorName?: string;
   trustName: string;
   stateOfExecution: string;
   trusteeName: string;
@@ -37,11 +39,18 @@ export async function buildBillOfTransferPdf({
 
   doc.font("Times-Roman").fontSize(12).lineGap(4);
   doc.text(
-    `I, ${data.grantorName} ("Grantor"), a resident of the State of ${data.stateOfExecution}, do ` +
-      `hereby irrevocably transfer, convey, assign, and deliver to ${data.trusteeName}, as Trustee ` +
-      `of ${data.trustName} (the "Trust"), all of my right, title, and interest in and to the ` +
-      `following tangible personal property, to be held, administered, and distributed as part of ` +
-      `the trust estate under the terms of the Trust:`
+    data.isJoint
+      ? `We, ${data.grantorName} and ${data.coGrantorName} (together, "Grantors"), residents of ` +
+          `the State of ${data.stateOfExecution}, do hereby irrevocably transfer, convey, assign, ` +
+          `and deliver to ${data.trusteeName}, as Trustee of ${data.trustName} (the "Trust"), all ` +
+          `of our right, title, and interest in and to the following tangible personal property, ` +
+          `to be held, administered, and distributed as part of the trust estate under the terms ` +
+          `of the Trust:`
+      : `I, ${data.grantorName} ("Grantor"), a resident of the State of ${data.stateOfExecution}, do ` +
+          `hereby irrevocably transfer, convey, assign, and deliver to ${data.trusteeName}, as Trustee ` +
+          `of ${data.trustName} (the "Trust"), all of my right, title, and interest in and to the ` +
+          `following tangible personal property, to be held, administered, and distributed as part of ` +
+          `the trust estate under the terms of the Trust:`
   );
 
   doc.moveDown(1);
@@ -55,10 +64,15 @@ export async function buildBillOfTransferPdf({
   } else {
     doc.moveDown(0.4);
     doc.text(
-      "All tangible personal property now owned or hereafter acquired by the Grantor, including " +
-        "but not limited to household furnishings, personal effects, jewelry, and collectibles, " +
-        "except property titled or registered in a manner requiring a separate instrument of " +
-        "transfer."
+      data.isJoint
+        ? "All tangible personal property now owned or hereafter acquired by the Grantors, " +
+            "including but not limited to household furnishings, personal effects, jewelry, and " +
+            "collectibles, except property titled or registered in a manner requiring a separate " +
+            "instrument of transfer."
+        : "All tangible personal property now owned or hereafter acquired by the Grantor, including " +
+            "but not limited to household furnishings, personal effects, jewelry, and collectibles, " +
+            "except property titled or registered in a manner requiring a separate instrument of " +
+            "transfer."
     );
   }
 
@@ -71,14 +85,23 @@ export async function buildBillOfTransferPdf({
 
   doc.moveDown(2);
   doc.text(
-    `IN WITNESS WHEREOF, I, ${data.grantorName}, have executed this General Assignment of ` +
-      `Personal Property, this ____ day of ________________, 20____.`
+    data.isJoint
+      ? `IN WITNESS WHEREOF, We, ${data.grantorName} and ${data.coGrantorName}, have executed ` +
+          `this General Assignment of Personal Property, this ____ day of ________________, 20____.`
+      : `IN WITNESS WHEREOF, I, ${data.grantorName}, have executed this General Assignment of ` +
+          `Personal Property, this ____ day of ________________, 20____.`
   );
 
   doc.moveDown(2);
   doc.text("Grantor signature: ______________________________");
   doc.moveDown(0.5);
   doc.text(`${data.grantorName}, Grantor`);
+  if (data.isJoint) {
+    doc.moveDown(1.5);
+    doc.text("Grantor signature: ______________________________");
+    doc.moveDown(0.5);
+    doc.text(`${data.coGrantorName}, Grantor`);
+  }
 
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {

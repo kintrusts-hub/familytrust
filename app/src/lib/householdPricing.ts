@@ -7,11 +7,21 @@ type DbClient = Awaited<ReturnType<typeof createClient>>;
 // unfinalized plan of the same bundle type — relies on the "household
 // members can view linked plan status" RLS policy on `plans`
 // (0001_init.sql), which already allows this SELECT across the two users.
+//
+// A joint-trust plan (trust_structure: "joint") is a single plan naming
+// both spouses as co-grantors, not two linked plans — it must never be
+// treated as another plan's discountable "partner" here.
 export async function findPartnerPlanId(
   supabase: DbClient,
-  plan: { id: string; plan_type: string; household_id: string | null; user_id: string }
+  plan: {
+    id: string;
+    plan_type: string;
+    household_id: string | null;
+    user_id: string;
+    trust_structure?: string | null;
+  }
 ): Promise<string | null> {
-  if (!plan.household_id) return null;
+  if (!plan.household_id || plan.trust_structure === "joint") return null;
 
   const { data } = await supabase
     .from("plans")

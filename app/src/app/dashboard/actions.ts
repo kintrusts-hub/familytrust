@@ -89,6 +89,7 @@ export async function startTrustPlan(formData: FormData) {
   if (!(await isStateAvailable(supabase, "trusts_bundle", stateOfExecution))) {
     throw new Error(`The Trusts bundle isn't available in ${stateOfExecution} yet.`);
   }
+  const trustStructure = formData.get("trust_structure") === "joint" ? "joint" : "individual";
   const householdId = await getHouseholdId(supabase, user.id);
 
   const { data: plan, error } = await supabase
@@ -98,6 +99,7 @@ export async function startTrustPlan(formData: FormData) {
       household_id: householdId,
       plan_type: "trusts_bundle",
       state_of_execution: stateOfExecution,
+      trust_structure: trustStructure,
     })
     .select()
     .single();
@@ -106,9 +108,24 @@ export async function startTrustPlan(formData: FormData) {
     throw new Error(error?.message ?? "Could not create plan");
   }
 
-  const { error: docsError } = await supabase.from("documents").insert(
-    TRUST_V1_DOCUMENT_TYPES.map((document_type) => ({ plan_id: plan.id, document_type }))
-  );
+  // A joint trust still gets only one rlt/certificate/bill-of-transfer, but
+  // each spouse needs their own separate pour-over will — a will can't be
+  // joint (see WILLS_REQUIREMENTS.md §11) — so it gets a second
+  // pour_over_will row instead of the usual one.
+  const documentTypes: { document_type: string; grantor_slot?: "grantor_1" | "grantor_2" }[] =
+    trustStructure === "joint"
+      ? [
+          ...TRUST_V1_DOCUMENT_TYPES.filter((t) => t !== "pour_over_will").map((document_type) => ({
+            document_type,
+          })),
+          { document_type: "pour_over_will", grantor_slot: "grantor_1" },
+          { document_type: "pour_over_will", grantor_slot: "grantor_2" },
+        ]
+      : TRUST_V1_DOCUMENT_TYPES.map((document_type) => ({ document_type }));
+
+  const { error: docsError } = await supabase
+    .from("documents")
+    .insert(documentTypes.map((d) => ({ plan_id: plan.id, ...d })));
   if (docsError) throw new Error(docsError.message);
 
   redirect(`/wizard/trust-grantor?plan=${plan.id}`);

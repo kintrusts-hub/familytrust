@@ -7,8 +7,11 @@ import { saveTrustees } from "./actions";
 
 export function TrusteeForm({
   planId,
+  isJoint,
   defaultInitialName,
   defaultInitialAddress,
+  defaultCoInitialName,
+  defaultCoInitialAddress,
   defaultSuccessorPrimaryName,
   defaultSuccessorPrimaryAddress,
   defaultSuccessorPrimaryRelationship,
@@ -17,8 +20,11 @@ export function TrusteeForm({
   defaultSuccessorAlternateRelationship,
 }: {
   planId: string;
+  isJoint: boolean;
   defaultInitialName: string;
   defaultInitialAddress: string;
+  defaultCoInitialName: string;
+  defaultCoInitialAddress: string;
   defaultSuccessorPrimaryName: string;
   defaultSuccessorPrimaryAddress: string;
   defaultSuccessorPrimaryRelationship: string;
@@ -32,9 +38,11 @@ export function TrusteeForm({
     <form action={formAction} className="module-panel space-y-3 p-4">
       <input type="hidden" name="plan_id" value={planId} />
 
-      <h2 className="brand-heading text-sm font-semibold">Initial trustee</h2>
+      <h2 className="brand-heading text-sm font-semibold">
+        {isJoint ? "Initial trustees" : "Initial trustee"}
+      </h2>
       <label className="block text-sm">
-        Full legal name
+        {isJoint ? "First grantor's full legal name" : "Full legal name"}
         <HelperText questionKey="trustee_initial" />
         <input
           name="initial_name"
@@ -51,6 +59,28 @@ export function TrusteeForm({
           className="field-input mt-1 w-full"
         />
       </label>
+
+      {isJoint && (
+        <>
+          <label className="block text-sm">
+            Second grantor&apos;s full legal name
+            <input
+              name="co_initial_name"
+              defaultValue={defaultCoInitialName}
+              required
+              className="field-input mt-1 w-full"
+            />
+          </label>
+          <label className="block text-sm">
+            Address
+            <input
+              name="co_initial_address"
+              defaultValue={defaultCoInitialAddress}
+              className="field-input mt-1 w-full"
+            />
+          </label>
+        </>
+      )}
 
       <h2 className="brand-heading mt-4 text-sm font-semibold">Primary successor trustee</h2>
       <label className="block text-sm">

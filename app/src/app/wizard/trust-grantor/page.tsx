@@ -3,7 +3,7 @@ import { verifySession } from "@/lib/dal";
 import { TrustWizardStepper } from "@/components/trust-wizard-stepper";
 import { getAvailableStates } from "@/lib/availableStates";
 import { GrantorForm } from "./grantor-form";
-import type { GrantorAnswer } from "./actions";
+import type { CoGrantorAnswer, GrantorAnswer } from "./actions";
 
 export default async function WizardTrustGrantorPage({
   searchParams,
@@ -27,9 +27,10 @@ export default async function WizardTrustGrantorPage({
 
   const { data: plan } = await supabase
     .from("plans")
-    .select("state_of_execution")
+    .select("state_of_execution, trust_structure")
     .eq("id", planId)
     .maybeSingle();
+  const isJoint = plan?.trust_structure === "joint";
 
   const availableStates = await getAvailableStates(supabase, "trusts_bundle");
 
@@ -41,6 +42,14 @@ export default async function WizardTrustGrantorPage({
     .maybeSingle();
   const grantor = (grantorResponse?.answer as GrantorAnswer) ?? {};
 
+  const { data: coGrantorResponse } = await supabase
+    .from("intake_responses")
+    .select("answer")
+    .eq("plan_id", planId)
+    .eq("question_key", "co_grantor")
+    .maybeSingle();
+  const coGrantor = (coGrantorResponse?.answer as CoGrantorAnswer) ?? {};
+
   return (
     <main className="space-y-8 p-8">
       <TrustWizardStepper current="grantor" planId={planId} />
@@ -51,16 +60,20 @@ export default async function WizardTrustGrantorPage({
         </Link>
         <h1 className="brand-heading mb-1 mt-2 text-xl font-semibold">Grantor — Step 1</h1>
         <p className="text-muted text-sm">
-          This vertical-slice trust builder supports a single (individual) grantor. Joint trusts
-          for married couples aren&apos;t built yet.
+          {isJoint
+            ? "This is a joint trust — enter both spouses as co-grantors."
+            : "Enter the grantor who is establishing this trust."}
         </p>
       </div>
 
       <GrantorForm
         planId={planId}
+        isJoint={isJoint}
         defaultFullName={grantor.fullName ?? ""}
         defaultAddress={grantor.address ?? ""}
         defaultTrustName={grantor.trustName ?? ""}
+        defaultCoFullName={coGrantor.fullName ?? ""}
+        defaultCoAddress={coGrantor.address ?? ""}
         defaultStateOfExecution={plan?.state_of_execution ?? availableStates[0]?.code ?? ""}
         availableStates={availableStates}
       />

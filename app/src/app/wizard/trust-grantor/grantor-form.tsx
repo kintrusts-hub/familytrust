@@ -7,16 +7,22 @@ import { saveGrantor } from "./actions";
 
 export function GrantorForm({
   planId,
+  isJoint,
   defaultFullName,
   defaultAddress,
   defaultTrustName,
+  defaultCoFullName,
+  defaultCoAddress,
   defaultStateOfExecution,
   availableStates,
 }: {
   planId: string;
+  isJoint: boolean;
   defaultFullName: string;
   defaultAddress: string;
   defaultTrustName: string;
+  defaultCoFullName: string;
+  defaultCoAddress: string;
   defaultStateOfExecution: string;
   availableStates: { code: string; name: string }[];
 }) {
@@ -26,7 +32,7 @@ export function GrantorForm({
     <form action={formAction} className="module-panel space-y-3 p-4">
       <input type="hidden" name="plan_id" value={planId} />
       <label className="block text-sm">
-        Your full legal name (the grantor)
+        {isJoint ? "First grantor's full legal name" : "Your full legal name (the grantor)"}
         <HelperText questionKey="grantor_selection" />
         <input
           name="full_name"
@@ -45,6 +51,30 @@ export function GrantorForm({
           className="field-input mt-1 w-full"
         />
       </label>
+
+      {isJoint && (
+        <>
+          <label className="block text-sm">
+            Second grantor&apos;s full legal name
+            <input
+              name="co_full_name"
+              defaultValue={defaultCoFullName}
+              required
+              className="field-input mt-1 w-full"
+            />
+          </label>
+
+          <label className="block text-sm">
+            Second grantor&apos;s address
+            <input
+              name="co_address"
+              defaultValue={defaultCoAddress}
+              required
+              className="field-input mt-1 w-full"
+            />
+          </label>
+        </>
+      )}
 
       <label className="block text-sm">
         Trust name

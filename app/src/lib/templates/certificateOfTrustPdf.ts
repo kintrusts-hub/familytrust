@@ -4,6 +4,8 @@ import { MARGIN, drawWatermark, drawFooter } from "./pdfHelpers";
 
 export type CertificateOfTrustData = {
   grantorName: string;
+  isJoint?: boolean;
+  coGrantorName?: string;
   trustName: string;
   stateOfExecution: string;
   trusteeName: string;
@@ -45,11 +47,22 @@ export async function buildCertificateOfTrustPdf({
     doc.text(`${n}. ${text}`);
   }
 
-  numbered(1, `The Trust was established by ${data.grantorName} as Grantor.`);
+  numbered(
+    1,
+    data.isJoint
+      ? `The Trust was established by ${data.grantorName} and ${data.coGrantorName} as Grantors.`
+      : `The Trust was established by ${data.grantorName} as Grantor.`
+  );
   numbered(
     2,
-    "The Trust is currently revocable and may be amended or revoked by the Grantor " +
-      "at any time during the Grantor's lifetime."
+    data.isJoint
+      ? "The Trust is currently revocable. While both Grantors are living, either Grantor " +
+          "acting alone may amend or revoke the Trust as to that Grantor's contributed " +
+          "property, and both Grantors acting together may amend or revoke the Trust as to any " +
+          "of its property. The Trust becomes irrevocable as to a deceased Grantor's share upon " +
+          "that Grantor's death."
+      : "The Trust is currently revocable and may be amended or revoked by the Grantor " +
+          "at any time during the Grantor's lifetime."
   );
   numbered(3, `The currently acting Trustee is: ${data.trusteeName}.`);
   numbered(
@@ -69,12 +82,19 @@ export async function buildCertificateOfTrustPdf({
 
   doc.moveDown(2);
   doc.text(
-    `IN WITNESS WHEREOF, I, ${data.grantorName}, have executed this Certificate of Trust, this ` +
-      `____ day of ________________, 20____.`
+    data.isJoint
+      ? `IN WITNESS WHEREOF, We, ${data.grantorName} and ${data.coGrantorName}, have executed ` +
+          `this Certificate of Trust, this ____ day of ________________, 20____.`
+      : `IN WITNESS WHEREOF, I, ${data.grantorName}, have executed this Certificate of Trust, this ` +
+          `____ day of ________________, 20____.`
   );
 
   doc.moveDown(2);
   doc.text("Grantor/Trustee signature: ______________________________");
+  if (data.isJoint) {
+    doc.moveDown(1);
+    doc.text("Grantor/Trustee signature: ______________________________");
+  }
 
   doc.moveDown(2);
   doc.text("State of: ________________________________");
@@ -82,10 +102,15 @@ export async function buildCertificateOfTrustPdf({
   doc.text("County of: ________________________________");
   doc.moveDown(1);
   doc.text(
-    `On this ____ day of ________________, 20____, before me personally appeared ` +
-      `${data.grantorName}, known to me (or satisfactorily proven) to be the person whose name ` +
-      `is subscribed to the foregoing instrument, and acknowledged that they executed the same ` +
-      `for the purposes therein contained.`
+    data.isJoint
+      ? `On this ____ day of ________________, 20____, before me personally appeared ` +
+          `${data.grantorName} and ${data.coGrantorName}, known to me (or satisfactorily ` +
+          `proven) to be the persons whose names are subscribed to the foregoing instrument, ` +
+          `and acknowledged that they executed the same for the purposes therein contained.`
+      : `On this ____ day of ________________, 20____, before me personally appeared ` +
+          `${data.grantorName}, known to me (or satisfactorily proven) to be the person whose name ` +
+          `is subscribed to the foregoing instrument, and acknowledged that they executed the same ` +
+          `for the purposes therein contained.`
   );
 
   doc.moveDown(2);

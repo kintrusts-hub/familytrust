@@ -6,7 +6,7 @@ import { buildPourOverWillPdf } from "@/lib/templates/pourOverWillPdf";
 import { buildCertificateOfTrustPdf } from "@/lib/templates/certificateOfTrustPdf";
 import { buildBillOfTransferPdf } from "@/lib/templates/billOfTransferPdf";
 import { getDocumentTypeRule } from "@/lib/legalRules";
-import type { GrantorAnswer } from "@/app/wizard/trust-grantor/actions";
+import type { CoGrantorAnswer, GrantorAnswer } from "@/app/wizard/trust-grantor/actions";
 import type { TrustSpecialProvisionsAnswer } from "@/app/wizard/trust-special-provisions/actions";
 import type { TrustAssetsAnswer } from "@/app/wizard/trust-assets/actions";
 
@@ -27,10 +27,11 @@ export async function generateTrustBundleDocuments(
 ): Promise<void> {
   const { data: plan, error: planError } = await supabase
     .from("plans")
-    .select("id, state_of_execution")
+    .select("id, state_of_execution, trust_structure")
     .eq("id", planId)
     .single();
   if (planError || !plan) throw new Error(planError?.message ?? "Plan not found");
+  const isJoint = plan.trust_structure === "joint";
 
   const { data: rltDocument, error: rltError } = await supabase
     .from("documents")
@@ -40,13 +41,16 @@ export async function generateTrustBundleDocuments(
     .single();
   if (rltError || !rltDocument) throw new Error(rltError?.message ?? "RLT document not found");
 
-  const { data: pourOverDocument, error: pourOverError } = await supabase
+  // An individual trust has exactly one pour-over will. A joint trust has
+  // two — one per spouse, since a will can never be joint (see
+  // WILLS_REQUIREMENTS.md §11) — disambiguated by grantor_slot.
+  const { data: pourOverDocuments, error: pourOverError } = await supabase
     .from("documents")
-    .select("id")
+    .select("id, grantor_slot")
     .eq("plan_id", planId)
     .eq("document_type", "pour_over_will")
-    .single();
-  if (pourOverError || !pourOverDocument) {
+    .order("grantor_slot", { ascending: true, nullsFirst: true });
+  if (pourOverError || !pourOverDocuments || pourOverDocuments.length === 0) {
     throw new Error(pourOverError?.message ?? "Pour-over will document not found");
   }
 
@@ -78,18 +82,38 @@ export async function generateTrustBundleDocuments(
     .maybeSingle();
   const grantor = (grantorResponse?.answer as GrantorAnswer) ?? {};
 
+  const { data: coGrantorResponse } = await supabase
+    .from("intake_responses")
+    .select("answer")
+    .eq("plan_id", planId)
+    .eq("question_key", "co_grantor")
+    .maybeSingle();
+  const coGrantor = isJoint ? ((coGrantorResponse?.answer as CoGrantorAnswer) ?? {}) : undefined;
+
   const { data: partyRoles } = await supabase
     .from("document_party_roles")
-    .select("role, parties(first_name, last_name)")
+    .select("role, priority_order, parties(first_name, last_name)")
     .eq("document_id", rltDocument.id)
-    .in("role", ["trustee_initial", "trustee_successor_primary", "trustee_successor_alternate"]);
+    .in("role", ["trustee_initial", "trustee_successor_primary", "trustee_successor_alternate"])
+    .order("priority_order", { ascending: true });
   const partyRolesTyped = (partyRoles ?? []) as unknown as {
     role: string;
+    priority_order: number;
     parties: { first_name: string; last_name: string } | null;
   }[];
   const fullName = (p: { first_name: string; last_name: string } | null) =>
     p ? `${p.first_name} ${p.last_name}`.trim() : "";
-  const byRole = (role: string) => fullName(partyRolesTyped.find((r) => r.role === role)?.parties ?? null);
+  // Joins every party named under a role (a joint trust names two initial
+  // co-trustees under "trustee_initial", priority_order 0 and 1) with
+  // "and". A role with a single row — every case for an individual trust,
+  // and every non-initial role today — produces the same single name as
+  // before.
+  const byRole = (role: string) =>
+    partyRolesTyped
+      .filter((r) => r.role === role)
+      .map((r) => fullName(r.parties))
+      .filter(Boolean)
+      .join(" and ");
   const initialTrusteeName = byRole("trustee_initial");
   const successorTrusteePrimaryName = byRole("trustee_successor_primary");
   const successorTrusteeAlternateName = byRole("trustee_successor_alternate");
@@ -163,6 +187,8 @@ export async function generateTrustBundleDocuments(
   const trustName = grantor.trustName || "[Trust name not yet provided]";
   const grantorName = grantor.fullName || "[Not yet provided]";
   const grantorAddress = grantor.address || "[Not yet provided]";
+  const coGrantorName = isJoint ? coGrantor?.fullName || "[Not yet provided]" : undefined;
+  const coGrantorAddress = isJoint ? coGrantor?.address || "[Not yet provided]" : undefined;
 
   const rltRule = await getDocumentTypeRule(supabase, plan.state_of_execution, "rlt");
   const pourOverRule = await getDocumentTypeRule(supabase, plan.state_of_execution, "pour_over_will");
@@ -172,6 +198,9 @@ export async function generateTrustBundleDocuments(
     data: {
       grantorName,
       grantorAddress,
+      isJoint,
+      coGrantorName,
+      coGrantorAddress,
       stateOfExecution: plan.state_of_execution,
       trustName,
       initialTrusteeName: initialTrusteeName || "[none named yet]",
@@ -190,25 +219,42 @@ export async function generateTrustBundleDocuments(
     witnessCount: rltRule.witnessCount,
   });
 
-  const pourOverDocumentCode = `POW-${randomBytes(4).toString("hex")}`;
-  const pourOverPdfBuffer = await buildPourOverWillPdf({
-    data: {
-      testatorName: grantorName,
-      testatorAddress: grantorAddress,
-      stateOfExecution: plan.state_of_execution,
-      trustName,
-      executorPrimaryName: successorTrusteePrimaryName || "[none named yet]",
-      executorAlternateName: successorTrusteeAlternateName || "[none named yet]",
-    },
-    documentCode: pourOverDocumentCode,
-    isDraft,
-    witnessCount: pourOverRule.witnessCount,
-  });
+  // Individual trust: one pour-over will for the sole grantor. Joint
+  // trust: one pour-over will per spouse, each its own separate document —
+  // a will can't be joint — but both pour into the same shared trust.
+  const pourOverGrantors = isJoint
+    ? [
+        { name: grantorName, address: grantorAddress },
+        { name: coGrantorName as string, address: coGrantorAddress as string },
+      ]
+    : [{ name: grantorName, address: grantorAddress }];
+  const pourOverResults: { document: { id: string }; buffer: Buffer; documentCode: string }[] = [];
+  for (let i = 0; i < pourOverDocuments.length; i++) {
+    const pourOverDocument = pourOverDocuments[i];
+    const testator = pourOverGrantors[i] ?? pourOverGrantors[0];
+    const pourOverDocumentCode = `POW-${randomBytes(4).toString("hex")}`;
+    const pourOverPdfBuffer = await buildPourOverWillPdf({
+      data: {
+        testatorName: testator.name,
+        testatorAddress: testator.address,
+        stateOfExecution: plan.state_of_execution,
+        trustName,
+        executorPrimaryName: successorTrusteePrimaryName || "[none named yet]",
+        executorAlternateName: successorTrusteeAlternateName || "[none named yet]",
+      },
+      documentCode: pourOverDocumentCode,
+      isDraft,
+      witnessCount: pourOverRule.witnessCount,
+    });
+    pourOverResults.push({ document: pourOverDocument, buffer: pourOverPdfBuffer, documentCode: pourOverDocumentCode });
+  }
 
   const certDocumentCode = `COT-${randomBytes(4).toString("hex")}`;
   const certPdfBuffer = await buildCertificateOfTrustPdf({
     data: {
       grantorName,
+      isJoint,
+      coGrantorName,
       trustName,
       stateOfExecution: plan.state_of_execution,
       trusteeName: initialTrusteeName || "[none named yet]",
@@ -221,6 +267,8 @@ export async function generateTrustBundleDocuments(
   const botPdfBuffer = await buildBillOfTransferPdf({
     data: {
       grantorName,
+      isJoint,
+      coGrantorName,
       trustName,
       stateOfExecution: plan.state_of_execution,
       trusteeName: initialTrusteeName || "[none named yet]",
@@ -250,7 +298,7 @@ export async function generateTrustBundleDocuments(
       status: isDraft ? "draft" : "final",
       pdf_storage_key: storageKey,
       pdf_hash: pdfHash,
-      answer_snapshot: { grantor, specialProvisions, assets },
+      answer_snapshot: { grantor, coGrantor, specialProvisions, assets },
       document_code: documentCode,
     });
     if (versionError) throw new Error(versionError.message);
@@ -259,7 +307,9 @@ export async function generateTrustBundleDocuments(
   }
 
   await saveVersion(rltDocument, rltPdfBuffer, rltDocumentCode);
-  await saveVersion(pourOverDocument, pourOverPdfBuffer, pourOverDocumentCode);
+  for (const result of pourOverResults) {
+    await saveVersion(result.document, result.buffer, result.documentCode);
+  }
   await saveVersion(certDocument, certPdfBuffer, certDocumentCode);
   await saveVersion(botDocument, botPdfBuffer, botDocumentCode);
 }

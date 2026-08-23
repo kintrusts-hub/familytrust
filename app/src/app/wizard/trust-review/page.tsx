@@ -41,46 +41,64 @@ const STANDALONE_DOCUMENT_TYPES = [
 
 type Supabase = Awaited<ReturnType<typeof verifySession>>["supabase"];
 
+// A joint trust plan has two pour_over_will rows (one per spouse,
+// disambiguated by grantor_slot) instead of the usual one — every other
+// type still has exactly one row, matching prior behavior exactly.
 async function loadDocumentStatuses<T extends { type: string; label: string }>(
   supabase: Supabase,
   planId: string,
   types: readonly T[]
 ): Promise<(T & { status: string; downloadUrl: string | null; documentCode?: string })[]> {
-  return Promise.all(
+  const grouped = await Promise.all(
     types.map(async (t) => {
-      const { data: document } = await supabase
+      const { data: documents } = await supabase
         .from("documents")
-        .select("id, status")
+        .select("id, status, grantor_slot")
         .eq("plan_id", planId)
         .eq("document_type", t.type)
-        .maybeSingle();
+        .order("grantor_slot", { ascending: true, nullsFirst: true });
 
-      const { data: latestVersion } = document
-        ? await supabase
+      if (!documents || documents.length === 0) {
+        return [{ ...t, status: "not_started", downloadUrl: null, documentCode: undefined }];
+      }
+
+      return Promise.all(
+        documents.map(async (document) => {
+          const { data: latestVersion } = await supabase
             .from("document_versions")
             .select("document_code, pdf_storage_key")
             .eq("document_id", document.id)
             .order("version_number", { ascending: false })
             .limit(1)
-            .maybeSingle()
-        : { data: null };
+            .maybeSingle();
 
-      let downloadUrl: string | null = null;
-      if (latestVersion?.pdf_storage_key) {
-        const { data: signed } = await supabase.storage
-          .from("documents")
-          .createSignedUrl(latestVersion.pdf_storage_key, 60 * 10);
-        downloadUrl = signed?.signedUrl ?? null;
-      }
+          let downloadUrl: string | null = null;
+          if (latestVersion?.pdf_storage_key) {
+            const { data: signed } = await supabase.storage
+              .from("documents")
+              .createSignedUrl(latestVersion.pdf_storage_key, 60 * 10);
+            downloadUrl = signed?.signedUrl ?? null;
+          }
 
-      return {
-        ...t,
-        status: document?.status ?? "not_started",
-        downloadUrl,
-        documentCode: latestVersion?.document_code,
-      };
+          const label =
+            document.grantor_slot === "grantor_1"
+              ? `${t.label} — Grantor 1`
+              : document.grantor_slot === "grantor_2"
+                ? `${t.label} — Grantor 2`
+                : t.label;
+
+          return {
+            ...t,
+            label,
+            status: document.status,
+            downloadUrl,
+            documentCode: latestVersion?.document_code,
+          };
+        })
+      );
     })
   );
+  return grouped.flat();
 }
 
 const DISTRIBUTION_LABELS: Record<string, string> = {

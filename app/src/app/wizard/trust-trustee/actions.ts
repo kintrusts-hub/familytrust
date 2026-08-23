@@ -20,6 +20,13 @@ export async function saveTrustees(_prevState: ActionState, formData: FormData):
   const { user, supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
 
+  const { data: plan } = await supabase
+    .from("plans")
+    .select("trust_structure")
+    .eq("id", planId)
+    .maybeSingle();
+  const isJoint = plan?.trust_structure === "joint";
+
   const { data: document, error: documentError } = await supabase
     .from("documents")
     .select("id")
@@ -29,12 +36,23 @@ export async function saveTrustees(_prevState: ActionState, formData: FormData):
   if (documentError || !document) throw new Error(documentError?.message ?? "Document not found");
   const documentId: string = document.id;
 
-  async function upsertRole(role: string, fullName: string, address: string, relationship: string) {
+  // priority_order disambiguates a joint trust's two co-trustees under the
+  // same role (INITIAL_ROLE called twice, priority_order 0 and 1). Every
+  // other role, and every individual-trust plan, always uses 0 — the
+  // column's existing default — so this is a no-op for existing behavior.
+  async function upsertRole(
+    role: string,
+    fullName: string,
+    address: string,
+    relationship: string,
+    priorityOrder = 0
+  ) {
     const { data: existingRole } = await supabase
       .from("document_party_roles")
       .select("id, party_id")
       .eq("document_id", documentId)
       .eq("role", role)
+      .eq("priority_order", priorityOrder)
       .maybeSingle();
 
     const [firstName, ...rest] = fullName.trim().split(/\s+/);
@@ -65,12 +83,14 @@ export async function saveTrustees(_prevState: ActionState, formData: FormData):
 
     const { error: roleError } = await supabase
       .from("document_party_roles")
-      .insert({ document_id: documentId, party_id: party.id, role });
+      .insert({ document_id: documentId, party_id: party.id, role, priority_order: priorityOrder });
     if (roleError) throw new Error(roleError.message);
   }
 
   const initialName = String(formData.get("initial_name") || "");
   const initialAddress = String(formData.get("initial_address") || "");
+  const coInitialName = String(formData.get("co_initial_name") || "");
+  const coInitialAddress = String(formData.get("co_initial_address") || "");
   const successorPrimaryName = String(formData.get("successor_primary_name") || "");
   const successorPrimaryAddress = String(formData.get("successor_primary_address") || "");
   const successorPrimaryRelationship = String(formData.get("successor_primary_relationship") || "");
@@ -78,7 +98,8 @@ export async function saveTrustees(_prevState: ActionState, formData: FormData):
   const successorAlternateAddress = String(formData.get("successor_alternate_address") || "");
   const successorAlternateRelationship = String(formData.get("successor_alternate_relationship") || "");
 
-  if (initialName) await upsertRole(INITIAL_ROLE, initialName, initialAddress, "");
+  if (initialName) await upsertRole(INITIAL_ROLE, initialName, initialAddress, "", 0);
+  if (isJoint && coInitialName) await upsertRole(INITIAL_ROLE, coInitialName, coInitialAddress, "", 1);
   if (successorPrimaryName) {
     await upsertRole(
       SUCCESSOR_PRIMARY_ROLE,

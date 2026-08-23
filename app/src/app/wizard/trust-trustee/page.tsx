@@ -2,9 +2,11 @@ import Link from "next/link";
 import { verifySession } from "@/lib/dal";
 import { TrustWizardStepper } from "@/components/trust-wizard-stepper";
 import { TrusteeForm } from "./trustee-form";
+import type { CoGrantorAnswer, GrantorAnswer } from "@/app/wizard/trust-grantor/actions";
 
 type PartyRow = {
   role: string;
+  priority_order: number;
   parties: {
     first_name: string;
     last_name: string;
@@ -33,6 +35,13 @@ export default async function WizardTrustTrusteePage({
     );
   }
 
+  const { data: plan } = await supabase
+    .from("plans")
+    .select("trust_structure")
+    .eq("id", planId)
+    .maybeSingle();
+  const isJoint = plan?.trust_structure === "joint";
+
   const { data: document } = await supabase
     .from("documents")
     .select("id")
@@ -43,17 +52,46 @@ export default async function WizardTrustTrusteePage({
   const { data: roles } = document
     ? await supabase
         .from("document_party_roles")
-        .select("role, parties(first_name, last_name, address, relationship_label)")
+        .select("role, priority_order, parties(first_name, last_name, address, relationship_label)")
         .eq("document_id", document.id)
         .in("role", ["trustee_initial", "trustee_successor_primary", "trustee_successor_alternate"])
     : { data: null };
 
   const rolesTyped = (roles ?? []) as unknown as PartyRow[];
-  const initial = rolesTyped.find((r) => r.role === "trustee_initial")?.parties;
+  const initial = rolesTyped.find((r) => r.role === "trustee_initial" && r.priority_order === 0)?.parties;
+  const coInitial = rolesTyped.find((r) => r.role === "trustee_initial" && r.priority_order === 1)?.parties;
   const successorPrimary = rolesTyped.find((r) => r.role === "trustee_successor_primary")?.parties;
   const successorAlternate = rolesTyped.find((r) => r.role === "trustee_successor_alternate")?.parties;
   const fullName = (p?: { first_name: string; last_name: string } | null) =>
     p ? `${p.first_name} ${p.last_name}`.trim() : "";
+
+  // Both grantors default to co-trustees of their own joint trust — a
+  // sensible starting point (see TRUSTS_REQUIREMENTS.md §6), fully editable
+  // below. Only used as a default when no trustee_initial role exists yet.
+  let defaultInitialName = fullName(initial);
+  let defaultInitialAddress = initial?.address ?? "";
+  let defaultCoInitialName = fullName(coInitial);
+  let defaultCoInitialAddress = coInitial?.address ?? "";
+  if (isJoint && !initial && !coInitial) {
+    const { data: grantorResponse } = await supabase
+      .from("intake_responses")
+      .select("answer")
+      .eq("plan_id", planId)
+      .eq("question_key", "grantor")
+      .maybeSingle();
+    const { data: coGrantorResponse } = await supabase
+      .from("intake_responses")
+      .select("answer")
+      .eq("plan_id", planId)
+      .eq("question_key", "co_grantor")
+      .maybeSingle();
+    const grantor = (grantorResponse?.answer as GrantorAnswer) ?? {};
+    const coGrantor = (coGrantorResponse?.answer as CoGrantorAnswer) ?? {};
+    defaultInitialName = grantor.fullName ?? "";
+    defaultInitialAddress = grantor.address ?? "";
+    defaultCoInitialName = coGrantor.fullName ?? "";
+    defaultCoInitialAddress = coGrantor.address ?? "";
+  }
 
   return (
     <main className="space-y-8 p-8">
@@ -73,8 +111,11 @@ export default async function WizardTrustTrusteePage({
 
       <TrusteeForm
         planId={planId}
-        defaultInitialName={fullName(initial)}
-        defaultInitialAddress={initial?.address ?? ""}
+        isJoint={isJoint}
+        defaultInitialName={defaultInitialName}
+        defaultInitialAddress={defaultInitialAddress}
+        defaultCoInitialName={defaultCoInitialName}
+        defaultCoInitialAddress={defaultCoInitialAddress}
         defaultSuccessorPrimaryName={fullName(successorPrimary)}
         defaultSuccessorPrimaryAddress={successorPrimary?.address ?? ""}
         defaultSuccessorPrimaryRelationship={successorPrimary?.relationship_label ?? ""}

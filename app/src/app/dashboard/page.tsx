@@ -78,7 +78,9 @@ export default async function DashboardPage() {
 
   const { data: plans } = await supabase
     .from("plans")
-    .select("id, plan_type, state_of_execution, status, household_id, user_id, documents(id, document_type, status)")
+    .select(
+      "id, plan_type, state_of_execution, status, household_id, user_id, trust_structure, documents(id, document_type, status, grantor_slot)"
+    )
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
@@ -108,11 +110,20 @@ export default async function DashboardPage() {
   // plus "here are your other documents" instead of one undifferentiated
   // grid of equal-weight cards.
   function renderDocCard(
-    doc: { id: string; document_type: string; status: string },
+    doc: { id: string; document_type: string; status: string; grantor_slot?: string | null },
     plan: { id: string; plan_type: string },
     variant: "hero" | "default" = "default"
   ) {
     const isHero = variant === "hero";
+    const baseLabel = DOCUMENT_LABELS[doc.document_type] ?? doc.document_type.replaceAll("_", " ");
+    // A joint trust has two pour_over_will cards (one per spouse) — the
+    // grantor_slot suffix is the only thing distinguishing them.
+    const label =
+      doc.grantor_slot === "grantor_1"
+        ? `${baseLabel} — Grantor 1`
+        : doc.grantor_slot === "grantor_2"
+          ? `${baseLabel} — Grantor 2`
+          : baseLabel;
     return (
       <div
         key={doc.id}
@@ -123,9 +134,7 @@ export default async function DashboardPage() {
           <DocumentIcon documentType={doc.document_type} className={isHero ? "h-10 w-10" : "h-6 w-6"} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className={`truncate font-medium ${isHero ? "text-base" : "text-sm"}`}>
-            {DOCUMENT_LABELS[doc.document_type] ?? doc.document_type.replaceAll("_", " ")}
-          </p>
+          <p className={`truncate font-medium ${isHero ? "text-base" : "text-sm"}`}>{label}</p>
           <StatusBadge status={doc.status} />
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -202,16 +211,29 @@ export default async function DashboardPage() {
             Trust):
           </p>
           {trustsStates.length > 0 ? (
-            <label className="block text-sm">
-              State of execution
-              <select name="state" defaultValue={trustsStates[0].code} className="field-input mt-1 w-full">
-                {trustsStates.map((s) => (
-                  <option key={s.code} value={s.code}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <>
+              <label className="block text-sm">
+                State of execution
+                <select name="state" defaultValue={trustsStates[0].code} className="field-input mt-1 w-full">
+                  {trustsStates.map((s) => (
+                    <option key={s.code} value={s.code}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <fieldset className="text-sm">
+                <legend className="mb-1">Trust structure</legend>
+                <label className="mr-4 inline-flex items-center gap-1">
+                  <input type="radio" name="trust_structure" value="individual" defaultChecked />
+                  Individual (one grantor)
+                </label>
+                <label className="inline-flex items-center gap-1">
+                  <input type="radio" name="trust_structure" value="joint" />
+                  Joint (both spouses as co-grantors)
+                </label>
+              </fieldset>
+            </>
           ) : (
             <p className="text-muted text-sm">
               The Trusts bundle isn&apos;t available in any state yet — check back soon.
@@ -282,7 +304,7 @@ export default async function DashboardPage() {
             </p>
           ) : (
             (() => {
-              const isCouple = Boolean(partnerPlanIds.get(plan.id));
+              const isCouple = Boolean(partnerPlanIds.get(plan.id)) || plan.trust_structure === "joint";
               const cents = isCouple
                 ? BUNDLE_COUPLE_PRICE_CENTS[plan.plan_type]
                 : BUNDLE_PRICE_CENTS[plan.plan_type];

@@ -5,6 +5,12 @@ import { MARGIN, drawWatermark, drawFooter, drawWitnessBlocks } from "./pdfHelpe
 export type RltData = {
   grantorName: string;
   grantorAddress: string;
+  // A joint trust names both spouses as co-grantors in this one
+  // instrument. isJoint gates the joint-specific clauses below;
+  // coGrantorName/coGrantorAddress are only populated when isJoint is true.
+  isJoint?: boolean;
+  coGrantorName?: string;
+  coGrantorAddress?: string;
   stateOfExecution: string;
   trustName: string;
   initialTrusteeName: string;
@@ -45,13 +51,24 @@ export async function buildRltPdf({
   doc.moveDown(1);
 
   doc.font("Times-Roman").fontSize(12).lineGap(4);
-  doc.text(
-    `This Declaration of Trust is made by ${data.grantorName}, residing at ` +
-      `${data.grantorAddress}, a resident of the State of ${data.stateOfExecution} (the ` +
-      `"Grantor"), who hereby declares that the Grantor holds the property described in ` +
-      `Schedule A, and such additional property as may later be added, in trust, to be held, ` +
-      `administered, and distributed as provided in this instrument.`
-  );
+  if (data.isJoint) {
+    doc.text(
+      `This Declaration of Trust is made by ${data.grantorName}, residing at ` +
+        `${data.grantorAddress}, and ${data.coGrantorName}, residing at ${data.coGrantorAddress}, ` +
+        `both residents of the State of ${data.stateOfExecution} (together, the "Grantors"), who ` +
+        `hereby jointly declare that the Grantors hold the property described in Schedule A, and ` +
+        `such additional property as may later be added, in trust, to be held, administered, and ` +
+        `distributed as provided in this instrument.`
+    );
+  } else {
+    doc.text(
+      `This Declaration of Trust is made by ${data.grantorName}, residing at ` +
+        `${data.grantorAddress}, a resident of the State of ${data.stateOfExecution} (the ` +
+        `"Grantor"), who hereby declares that the Grantor holds the property described in ` +
+        `Schedule A, and such additional property as may later be added, in trust, to be held, ` +
+        `administered, and distributed as provided in this instrument.`
+    );
+  }
 
   function heading(text: string) {
     doc.moveDown(1.2);
@@ -61,11 +78,24 @@ export async function buildRltPdf({
   }
 
   heading("Article I — Trust Name and Revocability");
-  doc.text(
-    `This trust shall be known as the "${data.trustName}." This trust is revocable, ` +
-      `and the Grantor reserves the right to amend or revoke it, in whole or in part, at any ` +
-      `time during the Grantor's lifetime.`
-  );
+  if (data.isJoint) {
+    doc.text(
+      `This trust shall be known as the "${data.trustName}." This trust is revocable. While ` +
+        `both Grantors are living, either Grantor acting alone may amend or revoke this trust, ` +
+        `in whole or in part, as to that Grantor's contributed property, and both Grantors ` +
+        `acting together may amend or revoke this trust as to any of its property. Upon the ` +
+        `death of the first Grantor to die, this trust becomes irrevocable as to the deceased ` +
+        `Grantor's share of the trust property, and the surviving Grantor retains the right to ` +
+        `amend or revoke this trust as to the surviving Grantor's own share during the ` +
+        `surviving Grantor's remaining lifetime, as further provided in Article IV.`
+    );
+  } else {
+    doc.text(
+      `This trust shall be known as the "${data.trustName}." This trust is revocable, ` +
+        `and the Grantor reserves the right to amend or revoke it, in whole or in part, at any ` +
+        `time during the Grantor's lifetime.`
+    );
+  }
 
   heading("Article II — Trustee");
   doc.text(
@@ -76,13 +106,36 @@ export async function buildRltPdf({
   );
 
   heading("Article III — Distribution of Trust Property");
-  doc.text(
-    `Upon the Grantor's death, the Trustee shall distribute the residue of the trust ` +
-      `property to ${data.beneficiarySummary}. ${data.distributionStatement} Specific ` +
-      `distributions are listed in Schedule B.`
-  );
+  if (data.isJoint) {
+    doc.text(
+      `Upon the death of the surviving Grantor, the Trustee shall distribute the residue of ` +
+        `the trust property to ${data.beneficiarySummary}. ${data.distributionStatement} ` +
+        `Specific distributions are listed in Schedule B.`
+    );
+  } else {
+    doc.text(
+      `Upon the Grantor's death, the Trustee shall distribute the residue of the trust ` +
+        `property to ${data.beneficiarySummary}. ${data.distributionStatement} Specific ` +
+        `distributions are listed in Schedule B.`
+    );
+  }
 
-  let nextArticleNumber = 4;
+  if (data.isJoint) {
+    heading("Article IV — Administration Upon Death of a Grantor");
+    doc.text(
+      `Upon the death of the first Grantor to die, the Trustee shall divide the trust property ` +
+        `into two shares reflecting each Grantor's respective contribution to the trust, unless ` +
+        `the Grantors' contributions cannot be readily determined, in which case the trust ` +
+        `property shall be treated as held equally by the Grantors. The deceased Grantor's share ` +
+        `becomes irrevocable and shall be administered and, upon the surviving Grantor's later ` +
+        `death, distributed as provided in Article III. The surviving Grantor's share continues ` +
+        `to be held, amended, and revoked as the surviving Grantor's separate trust property ` +
+        `during the surviving Grantor's remaining lifetime, and upon the surviving Grantor's ` +
+        `death shall likewise be administered and distributed as provided in Article III.`
+    );
+  }
+
+  let nextArticleNumber = data.isJoint ? 5 : 4;
   function optionalArticle(title: string, statement: string | null) {
     if (!statement) return;
     heading(`Article ${ROMAN_NUMERALS[nextArticleNumber - 1]} — ${title}`);
@@ -115,24 +168,33 @@ export async function buildRltPdf({
   doc.addPage();
   const signaturePageIndex = rangeBeforeSignature.start + rangeBeforeSignature.count;
 
+  const grantorOrGrantors = data.isJoint ? "Grantors" : "Grantor";
+
   doc.font("Times-Bold").fontSize(12).text("ACKNOWLEDGMENT");
   doc.font("Times-Roman").fontSize(12);
   doc.moveDown(0.3);
   doc.text(
     notarizationRequired
-      ? `This trust instrument must be signed by the Grantor and acknowledged before a Notary Public ` +
+      ? `This trust instrument must be signed by the ${grantorOrGrantors} and acknowledged before a Notary Public ` +
           `to be effective${witnessCount > 0 ? `, in the presence of ${witnessCount} witness(es)` : ""}.`
-      : `This trust instrument must be signed by the Grantor${witnessCount > 0 ? ` in the presence of ${witnessCount} witness(es)` : ""} to be effective.`
+      : `This trust instrument must be signed by the ${grantorOrGrantors}${witnessCount > 0 ? ` in the presence of ${witnessCount} witness(es)` : ""} to be effective.`
   );
 
   doc.moveDown(2);
   doc.text(
-    `IN WITNESS WHEREOF, I, ${data.grantorName}, have executed this Declaration of Trust, this ` +
-      `____ day of ________________, 20____.`
+    data.isJoint
+      ? `IN WITNESS WHEREOF, We, ${data.grantorName} and ${data.coGrantorName}, have executed ` +
+          `this Declaration of Trust, this ____ day of ________________, 20____.`
+      : `IN WITNESS WHEREOF, I, ${data.grantorName}, have executed this Declaration of Trust, this ` +
+          `____ day of ________________, 20____.`
   );
 
   doc.moveDown(2);
   doc.text("Grantor signature: ______________________________");
+  if (data.isJoint) {
+    doc.moveDown(1);
+    doc.text("Grantor signature: ______________________________");
+  }
   drawWitnessBlocks(doc, witnessCount);
 
   if (notarizationRequired) {
@@ -142,10 +204,15 @@ export async function buildRltPdf({
     doc.text("County of: ________________________________");
     doc.moveDown(1);
     doc.text(
-      `On this ____ day of ________________, 20____, before me personally appeared ` +
-        `${data.grantorName}, known to me (or satisfactorily proven) to be the person whose name ` +
-        `is subscribed to the foregoing instrument, and acknowledged that they executed the same ` +
-        `for the purposes therein contained.`
+      data.isJoint
+        ? `On this ____ day of ________________, 20____, before me personally appeared ` +
+            `${data.grantorName} and ${data.coGrantorName}, known to me (or satisfactorily ` +
+            `proven) to be the persons whose names are subscribed to the foregoing instrument, ` +
+            `and acknowledged that they executed the same for the purposes therein contained.`
+        : `On this ____ day of ________________, 20____, before me personally appeared ` +
+            `${data.grantorName}, known to me (or satisfactorily proven) to be the person whose name ` +
+            `is subscribed to the foregoing instrument, and acknowledged that they executed the same ` +
+            `for the purposes therein contained.`
     );
 
     doc.moveDown(2);

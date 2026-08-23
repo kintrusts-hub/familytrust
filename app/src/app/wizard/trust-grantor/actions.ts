@@ -14,12 +14,25 @@ export type GrantorAnswer = {
   trustName?: string;
 };
 
-// Same normalized-answer pattern as wizard/household's "testator" — a v1
-// trust supports a single grantor (individual trust); joint trusts
-// (TRUSTS_REQUIREMENTS.md §6) are a follow-on, not built here.
+export type CoGrantorAnswer = {
+  fullName?: string;
+  address?: string;
+};
+
+// Same normalized-answer pattern as wizard/household's "testator". For a
+// joint trust (plans.trust_structure === "joint"), a second grantor is
+// captured under the sibling "co_grantor" key — see TRUSTS_REQUIREMENTS.md
+// §6. For an individual trust this second write never happens.
 export async function saveGrantor(_prevState: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await verifySession();
   const planId = String(formData.get("plan_id"));
+
+  const { data: plan } = await supabase
+    .from("plans")
+    .select("trust_structure")
+    .eq("id", planId)
+    .maybeSingle();
+  const isJoint = plan?.trust_structure === "joint";
 
   const answer: GrantorAnswer = {
     fullName: String(formData.get("full_name") || ""),
@@ -40,6 +53,20 @@ export async function saveGrantor(_prevState: ActionState, formData: FormData): 
       { onConflict: "plan_id,question_key" }
     );
   if (error) throw new Error(error.message);
+
+  if (isJoint) {
+    const coAnswer: CoGrantorAnswer = {
+      fullName: String(formData.get("co_full_name") || ""),
+      address: String(formData.get("co_address") || ""),
+    };
+    const { error: coError } = await supabase
+      .from("intake_responses")
+      .upsert(
+        { plan_id: planId, question_key: "co_grantor", answer: coAnswer },
+        { onConflict: "plan_id,question_key" }
+      );
+    if (coError) throw new Error(coError.message);
+  }
 
   // See wizard/household/actions.ts's saveHousehold for why this doesn't
   // unconditionally set status: "in_progress" — that would silently
