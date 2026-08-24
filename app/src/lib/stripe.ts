@@ -30,8 +30,8 @@ export const WILLS_BUNDLE_COUPLE_PRICE_CENTS = 9900;
 // POA, Durable POA, Advance Directive, HIPAA Authorization, and a Bill of
 // Transfer added alongside the RLT/pour-over will/Certificate of Trust) it
 // also covers nearly triple the documents of the Wills bundle.
-export const TRUSTS_BUNDLE_PRICE_CENTS = 14900;
-export const TRUSTS_BUNDLE_COUPLE_PRICE_CENTS = 29900;
+export const TRUSTS_BUNDLE_PRICE_CENTS = 29900;
+export const TRUSTS_BUNDLE_COUPLE_PRICE_CENTS = 49900;
 
 export const BUNDLE_PRICE_CENTS: Record<string, number> = {
   wills_bundle: WILLS_BUNDLE_PRICE_CENTS,

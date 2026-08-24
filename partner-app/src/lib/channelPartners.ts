@@ -25,7 +25,7 @@ export const TIER_DISCOUNT_PERCENT: Record<PartnerTier, number> = {
 // route comment on the redemption branch).
 export const BUNDLE_PRICE_CENTS: Record<string, number> = {
   wills_bundle: 4900,
-  trusts_bundle: 14900,
+  trusts_bundle: 29900,
 };
 
 export function discountedUnitPriceCents(bundleType: string, tier: PartnerTier): number {
