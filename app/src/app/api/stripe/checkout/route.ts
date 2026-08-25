@@ -5,6 +5,7 @@ import { findPartnerPlanId } from "@/lib/householdPricing";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { findRedeemablePartnerCredit } from "@/lib/channelPartners";
 import { finalizePlan } from "@/lib/finalizePlan";
+import { recordDirectorCommission } from "@/lib/directorCommissions";
 
 const BUNDLE_LABELS: Record<string, string> = {
   wills_bundle: "Wills bundle — final documents",
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
       }
 
       await finalizePlan(admin, planId);
+      await recordDirectorCommission(admin, credit.id);
 
       return NextResponse.json({ redeemed: true });
     }

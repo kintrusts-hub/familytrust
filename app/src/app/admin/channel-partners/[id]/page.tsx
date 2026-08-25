@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { requireAdmin } from "@/lib/dal";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { StatusBadge } from "@/components/status-badge";
@@ -21,7 +22,9 @@ export default async function ChannelPartnerDetailPage({ params }: { params: Pro
   const [{ data: partner }, { data: purchases }, { data: credits }, { data: tierHistory }] = await Promise.all([
     admin
       .from("channel_partners")
-      .select("id, business_name, contact_name, contact_phone, primary_state, primary_city, current_tier, status")
+      .select(
+        "id, business_name, contact_name, contact_phone, primary_state, primary_city, current_tier, status, director_id, directors(business_name)"
+      )
       .eq("id", id)
       .maybeSingle(),
     admin
@@ -43,6 +46,8 @@ export default async function ChannelPartnerDetailPage({ params }: { params: Pro
 
   if (!partner) notFound();
 
+  const directorName = (partner.directors as unknown as { business_name: string } | null)?.business_name;
+
   const creditRows = credits ?? [];
   const creditSummary = { available: 0, invited: 0, redeemed: 0, expired: 0 };
   for (const c of creditRows) {
@@ -59,6 +64,14 @@ export default async function ChannelPartnerDetailPage({ params }: { params: Pro
             {partner.contact_name && ` · ${partner.contact_name}`}
             {partner.contact_phone && ` · ${partner.contact_phone}`}
           </p>
+          {directorName && (
+            <p className="text-sm text-gray-500">
+              Managed under:{" "}
+              <Link href={`/admin/directors/${partner.director_id}`} className="underline">
+                {directorName}
+              </Link>
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <TierBadge tier={partner.current_tier} />

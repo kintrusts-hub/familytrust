@@ -10,6 +10,7 @@ import {
   HouseholdsIcon,
   LegalRulesIcon,
   ChannelPartnersIcon,
+  DirectorsIcon,
   AnalyticsIcon,
 } from "@/components/admin-icons";
 
@@ -21,6 +22,7 @@ const TABS = [
   { href: "/admin/households", label: "Households", icon: HouseholdsIcon },
   { href: "/admin/legal-rules", label: "Legal Rules", icon: LegalRulesIcon },
   { href: "/admin/channel-partners", label: "Channel Partners", icon: ChannelPartnersIcon },
+  { href: "/admin/directors", label: "Directors", icon: DirectorsIcon },
   { href: "/admin/analytics", label: "Analytics", icon: AnalyticsIcon },
 ];
 

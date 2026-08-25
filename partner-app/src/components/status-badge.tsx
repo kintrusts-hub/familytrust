@@ -10,6 +10,9 @@ const STATUS_STYLES: Record<string, string> = {
   invited: "bg-amber-100 text-amber-800",
   redeemed: "bg-green-100 text-green-800",
   expired: "bg-gray-200 text-gray-700",
+  unpaid: "bg-amber-100 text-amber-800",
+  active: "bg-green-100 text-green-800",
+  suspended: "bg-red-100 text-red-800",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -20,6 +23,9 @@ const STATUS_LABELS: Record<string, string> = {
   invited: "Invited",
   redeemed: "Redeemed",
   expired: "Expired",
+  unpaid: "Unpaid",
+  active: "Active",
+  suspended: "Suspended",
 };
 
 export function StatusBadge({ status }: { status: string }) {

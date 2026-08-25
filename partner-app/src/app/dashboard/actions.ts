@@ -17,6 +17,7 @@ export type ActionState = { success: boolean; error?: string } | null;
 // own channel_partner_id and forces status = 'awaiting_payment'.
 export async function requestPurchase(_prevState: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, channelPartnerId } = await verifyPartnerSession();
+  if (!channelPartnerId) return { success: false, error: "No channel-partner business on this account." };
 
   const bundleType = String(formData.get("bundle_type"));
   const quantity = Number(formData.get("quantity"));
@@ -57,6 +58,7 @@ export async function requestPurchase(_prevState: ActionState, formData: FormDat
 // partner can only ever invite against their own credit balance.
 export async function inviteCustomer(_prevState: ActionState, formData: FormData): Promise<ActionState> {
   const { channelPartnerId } = await verifyPartnerSession();
+  if (!channelPartnerId) return { success: false, error: "No channel-partner business on this account." };
   const admin = createServiceRoleClient();
 
   const bundleType = String(formData.get("bundle_type"));

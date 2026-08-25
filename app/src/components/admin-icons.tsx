@@ -87,3 +87,13 @@ export function AnalyticsIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+export function DirectorsIcon({ className }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className} aria-hidden="true">
+      <circle cx="12" cy="7" r="3.25" />
+      <path d="M5.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" />
+      <path d="M12 3v1M12 3l1.5 1M12 3l-1.5 1" />
+    </svg>
+  );
+}

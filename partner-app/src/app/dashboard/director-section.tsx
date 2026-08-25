@@ -1,0 +1,123 @@
+import { StatusBadge } from "@/components/status-badge";
+import { TierBadge } from "@/components/tier-badge";
+import type { createClient } from "@/lib/supabase/server";
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+const BUNDLE_LABELS: Record<string, string> = {
+  wills_bundle: "Wills",
+  trusts_bundle: "Trusts",
+};
+
+const formatCurrency = (cents: number) =>
+  (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
+// Read-only — marking a payout paid stays an admin-only action
+// (app/src/app/admin/directors/actions.ts's markCommissionPaid), same as
+// confirmPurchase never being partner-writable.
+export async function DirectorSection({ supabase, directorId }: { supabase: Supabase; directorId: string }) {
+  const [{ data: director }, { data: partners }, { data: payouts }] = await Promise.all([
+    supabase
+      .from("directors")
+      .select("business_name, override_commission_percent, status")
+      .eq("id", directorId)
+      .single(),
+    supabase
+      .from("channel_partners")
+      .select("id, business_name, current_tier, status")
+      .eq("director_id", directorId),
+    supabase
+      .from("director_commission_payouts")
+      .select("channel_partner_id, bundle_type, commission_cents, status, created_at, paid_at")
+      .eq("director_id", directorId)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  const partnerNameById = new Map((partners ?? []).map((p) => [p.id, p.business_name]));
+  const unpaidTotalCents = (payouts ?? [])
+    .filter((p) => p.status === "unpaid")
+    .reduce((sum, p) => sum + p.commission_cents, 0);
+
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-semibold">{director?.business_name} — Director</h1>
+          <p className="text-muted text-sm">Override commission: {director?.override_commission_percent}%</p>
+        </div>
+        {director?.status === "suspended" && <StatusBadge status="suspended" />}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="module-panel p-3">
+          <p className="text-muted text-xs">Partners you oversee</p>
+          <p className="text-lg font-semibold">{partners?.length ?? 0}</p>
+        </div>
+        <div className="module-panel p-3">
+          <p className="text-muted text-xs">Unpaid commission</p>
+          <p className="text-lg font-semibold">{formatCurrency(unpaidTotalCents)}</p>
+        </div>
+      </div>
+
+      <section>
+        <h2 className="mb-2 text-sm font-medium">Partners you oversee</h2>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
+              <th className="py-2">Business</th>
+              <th className="py-2">Tier</th>
+              <th className="py-2">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(partners ?? []).map((p) => (
+              <tr key={p.id} className="border-b" style={{ borderColor: "var(--color-border)" }}>
+                <td className="py-2">{p.business_name}</td>
+                <td className="py-2">
+                  <TierBadge tier={p.current_tier} />
+                </td>
+                <td className="py-2">
+                  <StatusBadge status={p.status} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!partners?.length && <p className="text-muted mt-2 text-sm">No partners assigned to you yet.</p>}
+      </section>
+
+      <section>
+        <h2 className="mb-2 text-sm font-medium">Commission history</h2>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
+              <th className="py-2">Partner</th>
+              <th className="py-2">Bundle</th>
+              <th className="py-2">Commission</th>
+              <th className="py-2">Status</th>
+              <th className="py-2">Recorded</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(payouts ?? []).map((p, i) => (
+              <tr key={i} className="border-b" style={{ borderColor: "var(--color-border)" }}>
+                <td className="py-2">{partnerNameById.get(p.channel_partner_id) ?? "—"}</td>
+                <td className="py-2">{BUNDLE_LABELS[p.bundle_type] ?? p.bundle_type}</td>
+                <td className="py-2 font-medium">{formatCurrency(p.commission_cents)}</td>
+                <td className="py-2">
+                  <StatusBadge status={p.status} />
+                </td>
+                <td className="py-2">{new Date(p.created_at).toLocaleDateString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!payouts?.length && (
+          <p className="text-muted mt-2 text-sm">
+            No commission yet — this fills in as your partners&apos; customers redeem credits.
+          </p>
+        )}
+      </section>
+    </>
+  );
+}
