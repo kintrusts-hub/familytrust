@@ -119,7 +119,13 @@ export async function inviteTeamPartner(_prevState: ActionState, formData: FormD
   const businessName = String(formData.get("business_name") || "").trim();
   if (!email || !businessName) return { success: false, error: "Email and business name are required." };
 
+  // redirectTo keeps this app's own invites from landing on the main app's
+  // customer dashboard — same fix as inviteDirector
+  // (app/src/app/admin/directors/actions.ts), see SETUP.md. Falls back to
+  // the hardcoded prod URL since NEXT_PUBLIC_SITE_URL wasn't read anywhere
+  // in this app before now and may not be configured on Vercel yet.
   const { error } = await admin.auth.admin.inviteUserByEmail(email, {
+    redirectTo: process.env.NEXT_PUBLIC_SITE_URL ?? "https://partner.kintrusts.com",
     data: {
       channel_partner_business_name: businessName,
       invited_by_director_id: directorId,

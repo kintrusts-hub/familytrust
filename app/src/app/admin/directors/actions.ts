@@ -10,6 +10,13 @@ export type ActionState = { success: boolean; error?: string } | null;
 // inviteAttorney/inviteStaffMember (lib/invite-actions.ts): the directors +
 // director_members rows are created by handle_new_user() once the invite is
 // accepted (0025_channel_partner_directors.sql), not here.
+//
+// redirectTo points the invite email at partner.kintrusts.com instead of
+// this app — a director belongs on the partner portal, not the main app's
+// customer dashboard. Requires the Supabase "Invite user" email template to
+// build its link from {{ .RedirectTo }} (falls back to {{ .SiteURL }} when
+// unset, so this doesn't affect inviteHouseholdMember/inviteStaffMember/
+// inviteAttorney, none of which pass redirectTo) — see SETUP.md.
 export async function inviteDirector(_prevState: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   const admin = createServiceRoleClient();
@@ -19,7 +26,10 @@ export async function inviteDirector(_prevState: ActionState, formData: FormData
   const overrideCommissionPercent = String(formData.get("override_commission_percent") || "").trim();
   if (!email || !businessName) return { success: false, error: "Email and business name are required." };
 
+  const partnerSiteUrl = process.env.NEXT_PUBLIC_PARTNER_SITE_URL ?? "https://partner.kintrusts.com";
+
   const { error } = await admin.auth.admin.inviteUserByEmail(email, {
+    redirectTo: partnerSiteUrl,
     data: {
       invited_director_business_name: businessName,
       invited_director_override_commission_percent: overrideCommissionPercent || undefined,
