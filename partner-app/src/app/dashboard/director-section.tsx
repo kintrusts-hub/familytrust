@@ -1,5 +1,7 @@
 import { StatusBadge } from "@/components/status-badge";
 import { TierBadge } from "@/components/tier-badge";
+import { InviteTeamPartnerForm } from "./invite-team-partner-form";
+import { ApproveTeamPartnerButton } from "./approve-team-partner-button";
 import type { createClient } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -59,6 +61,8 @@ export async function DirectorSection({ supabase, directorId }: { supabase: Supa
         </div>
       </div>
 
+      <InviteTeamPartnerForm />
+
       <section>
         <h2 className="mb-2 text-sm font-medium">Partners you oversee</h2>
         <table className="w-full text-sm">
@@ -67,6 +71,7 @@ export async function DirectorSection({ supabase, directorId }: { supabase: Supa
               <th className="py-2">Business</th>
               <th className="py-2">Tier</th>
               <th className="py-2">Status</th>
+              <th className="py-2"></th>
             </tr>
           </thead>
           <tbody>
@@ -79,11 +84,17 @@ export async function DirectorSection({ supabase, directorId }: { supabase: Supa
                 <td className="py-2">
                   <StatusBadge status={p.status} />
                 </td>
+                <td className="py-2">{p.status === "pending" && <ApproveTeamPartnerButton partnerId={p.id} />}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!partners?.length && <p className="text-muted mt-2 text-sm">No partners assigned to you yet.</p>}
+        {!partners?.length && (
+          <p className="text-muted mt-2 text-sm">
+            No partners assigned to you yet — invite one above, or ask KinTrusts to assign an existing
+            partner to you.
+          </p>
+        )}
       </section>
 
       <section>

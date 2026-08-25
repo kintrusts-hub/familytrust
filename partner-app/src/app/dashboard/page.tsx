@@ -41,6 +41,7 @@ export default async function DashboardPage() {
 
   const paymentInstructions =
     process.env.PARTNER_PAYMENT_INSTRUCTIONS ?? "Payment instructions have not been configured yet — contact KinTrusts.";
+  const isPending = partner?.status === "pending";
 
   return (
     <main className="space-y-6 p-8">
@@ -49,6 +50,11 @@ export default async function DashboardPage() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-xl font-semibold">{partner?.business_name}</h1>
+              {isPending && (
+                <p className="text-sm text-amber-700">
+                  Your account is pending approval — you&apos;ll be notified once it&apos;s active.
+                </p>
+              )}
               {partner?.status === "suspended" && (
                 <p className="text-sm text-red-600">
                   Your account is currently suspended — contact KinTrusts if you believe this is a mistake.
@@ -58,100 +64,108 @@ export default async function DashboardPage() {
             {partner && <TierBadge tier={partner.current_tier} />}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="module-panel p-3">
-              <p className="text-muted text-xs">Available credits</p>
-              <p className="text-lg font-semibold">{summary.available}</p>
-            </div>
-            <div className="module-panel p-3">
-              <p className="text-muted text-xs">Invited</p>
-              <p className="text-lg font-semibold">{summary.invited}</p>
-            </div>
-            <div className="module-panel p-3">
-              <p className="text-muted text-xs">Redeemed</p>
-              <p className="text-lg font-semibold">{summary.redeemed}</p>
-            </div>
-            <div className="module-panel p-3">
-              <p className="text-muted text-xs">Expired</p>
-              <p className="text-lg font-semibold">{summary.expired}</p>
-            </div>
-          </div>
+          {!isPending && (
+            <>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="module-panel p-3">
+                  <p className="text-muted text-xs">Available credits</p>
+                  <p className="text-lg font-semibold">{summary.available}</p>
+                </div>
+                <div className="module-panel p-3">
+                  <p className="text-muted text-xs">Invited</p>
+                  <p className="text-lg font-semibold">{summary.invited}</p>
+                </div>
+                <div className="module-panel p-3">
+                  <p className="text-muted text-xs">Redeemed</p>
+                  <p className="text-lg font-semibold">{summary.redeemed}</p>
+                </div>
+                <div className="module-panel p-3">
+                  <p className="text-muted text-xs">Expired</p>
+                  <p className="text-lg font-semibold">{summary.expired}</p>
+                </div>
+              </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <BuyCreditsForm />
-            <InviteForm />
-          </div>
+              <div className="grid gap-6 lg:grid-cols-2">
+                <BuyCreditsForm />
+                <InviteForm />
+              </div>
 
-          <section className="module-panel p-4">
-            <h2 className="mb-2 text-sm font-medium">How to pay</h2>
-            <pre className="text-muted whitespace-pre-wrap text-xs">{paymentInstructions}</pre>
-          </section>
+              <section className="module-panel p-4">
+                <h2 className="mb-2 text-sm font-medium">How to pay</h2>
+                <pre className="text-muted whitespace-pre-wrap text-xs">{paymentInstructions}</pre>
+              </section>
 
-          <section>
-            <h2 className="mb-2 text-sm font-medium">Purchase history</h2>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
-                  <th className="py-2">Bundle</th>
-                  <th className="py-2">Qty</th>
-                  <th className="py-2">Total</th>
-                  <th className="py-2">Reference code</th>
-                  <th className="py-2">Status</th>
-                  <th className="py-2">Requested</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(purchases ?? []).map((p) => (
-                  <tr key={p.id} className="border-b" style={{ borderColor: "var(--color-border)" }}>
-                    <td className="py-2">{BUNDLE_LABELS[p.bundle_type] ?? p.bundle_type}</td>
-                    <td className="py-2">{p.quantity}</td>
-                    <td className="py-2">
-                      {(p.total_cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" })}
-                    </td>
-                    <td className="py-2 font-mono text-xs">{p.reference_code}</td>
-                    <td className="py-2">
-                      <StatusBadge status={p.status} />
-                    </td>
-                    <td className="py-2">{new Date(p.created_at).toLocaleDateString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!purchases?.length && <p className="text-muted mt-2 text-sm">No purchases yet.</p>}
-          </section>
-
-          <section>
-            <h2 className="mb-2 text-sm font-medium">Sent invites</h2>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
-                  <th className="py-2">Bundle</th>
-                  <th className="py-2">Email</th>
-                  <th className="py-2">Status</th>
-                  <th className="py-2">Invited</th>
-                  <th className="py-2">Redeemed</th>
-                </tr>
-              </thead>
-              <tbody>
-                {creditRows
-                  .filter((c) => c.status !== "available")
-                  .map((c, i) => (
-                    <tr key={i} className="border-b" style={{ borderColor: "var(--color-border)" }}>
-                      <td className="py-2">{BUNDLE_LABELS[c.bundle_type] ?? c.bundle_type}</td>
-                      <td className="py-2">{c.invited_email ?? "—"}</td>
-                      <td className="py-2">
-                        <StatusBadge status={c.status} />
-                      </td>
-                      <td className="py-2">{c.invited_at ? new Date(c.invited_at).toLocaleDateString() : "—"}</td>
-                      <td className="py-2">{c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : "—"}</td>
+              <section>
+                <h2 className="mb-2 text-sm font-medium">Purchase history</h2>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
+                      <th className="py-2">Bundle</th>
+                      <th className="py-2">Qty</th>
+                      <th className="py-2">Total</th>
+                      <th className="py-2">Reference code</th>
+                      <th className="py-2">Status</th>
+                      <th className="py-2">Requested</th>
                     </tr>
-                  ))}
-              </tbody>
-            </table>
-            {!creditRows.some((c) => c.status !== "available") && (
-              <p className="text-muted mt-2 text-sm">No invites sent yet.</p>
-            )}
-          </section>
+                  </thead>
+                  <tbody>
+                    {(purchases ?? []).map((p) => (
+                      <tr key={p.id} className="border-b" style={{ borderColor: "var(--color-border)" }}>
+                        <td className="py-2">{BUNDLE_LABELS[p.bundle_type] ?? p.bundle_type}</td>
+                        <td className="py-2">{p.quantity}</td>
+                        <td className="py-2">
+                          {(p.total_cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" })}
+                        </td>
+                        <td className="py-2 font-mono text-xs">{p.reference_code}</td>
+                        <td className="py-2">
+                          <StatusBadge status={p.status} />
+                        </td>
+                        <td className="py-2">{new Date(p.created_at).toLocaleDateString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!purchases?.length && <p className="text-muted mt-2 text-sm">No purchases yet.</p>}
+              </section>
+
+              <section>
+                <h2 className="mb-2 text-sm font-medium">Sent invites</h2>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
+                      <th className="py-2">Bundle</th>
+                      <th className="py-2">Email</th>
+                      <th className="py-2">Status</th>
+                      <th className="py-2">Invited</th>
+                      <th className="py-2">Redeemed</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {creditRows
+                      .filter((c) => c.status !== "available")
+                      .map((c, i) => (
+                        <tr key={i} className="border-b" style={{ borderColor: "var(--color-border)" }}>
+                          <td className="py-2">{BUNDLE_LABELS[c.bundle_type] ?? c.bundle_type}</td>
+                          <td className="py-2">{c.invited_email ?? "—"}</td>
+                          <td className="py-2">
+                            <StatusBadge status={c.status} />
+                          </td>
+                          <td className="py-2">
+                            {c.invited_at ? new Date(c.invited_at).toLocaleDateString() : "—"}
+                          </td>
+                          <td className="py-2">
+                            {c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : "—"}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+                {!creditRows.some((c) => c.status !== "available") && (
+                  <p className="text-muted mt-2 text-sm">No invites sent yet.</p>
+                )}
+              </section>
+            </>
+          )}
         </>
       )}
 

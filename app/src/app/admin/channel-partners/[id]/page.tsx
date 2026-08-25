@@ -7,7 +7,8 @@ import { formatCurrency } from "../../analytics/format";
 import { TierBadge } from "../tier-badge";
 import { PurchaseRequestForm } from "./purchase-request-form";
 import { InviteCustomerForm } from "./invite-customer-form";
-import { confirmPurchase, setPartnerStatus } from "../actions";
+import { PromoteToDirectorForm } from "./promote-to-director-form";
+import { confirmPurchase, setPartnerStatus, approveChannelPartner } from "../actions";
 
 const BUNDLE_LABELS: Record<string, string> = {
   wills_bundle: "Wills",
@@ -48,6 +49,19 @@ export default async function ChannelPartnerDetailPage({ params }: { params: Pro
 
   const directorName = (partner.directors as unknown as { business_name: string } | null)?.business_name;
 
+  // Only relevant once this partner is active — used to decide whether to
+  // show "Promote to Director" (an active partner not already one).
+  const { data: ownerMembership } = await admin
+    .from("channel_partner_members")
+    .select("user_id")
+    .eq("channel_partner_id", id)
+    .eq("role", "owner")
+    .maybeSingle();
+  const { data: existingDirectorMembership } = ownerMembership
+    ? await admin.from("director_members").select("id").eq("user_id", ownerMembership.user_id).maybeSingle()
+    : { data: null };
+  const canPromoteToDirector = partner.status === "active" && ownerMembership && !existingDirectorMembership;
+
   const creditRows = credits ?? [];
   const creditSummary = { available: 0, invited: 0, redeemed: 0, expired: 0 };
   for (const c of creditRows) {
@@ -76,15 +90,30 @@ export default async function ChannelPartnerDetailPage({ params }: { params: Pro
         <div className="flex items-center gap-2">
           <TierBadge tier={partner.current_tier} />
           <StatusBadge status={partner.status} />
-          <form action={setPartnerStatus}>
-            <input type="hidden" name="partner_id" value={partner.id} />
-            <input type="hidden" name="status" value={partner.status === "active" ? "suspended" : "active"} />
-            <button type="submit" className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50">
-              {partner.status === "active" ? "Suspend" : "Reactivate"}
-            </button>
-          </form>
+          {partner.status === "pending" ? (
+            <form action={approveChannelPartner}>
+              <input type="hidden" name="partner_id" value={partner.id} />
+              <button type="submit" className="rounded bg-gray-900 px-3 py-1.5 text-sm text-white">
+                Approve
+              </button>
+            </form>
+          ) : (
+            <form action={setPartnerStatus}>
+              <input type="hidden" name="partner_id" value={partner.id} />
+              <input type="hidden" name="status" value={partner.status === "active" ? "suspended" : "active"} />
+              <button type="submit" className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50">
+                {partner.status === "active" ? "Suspend" : "Reactivate"}
+              </button>
+            </form>
+          )}
         </div>
       </div>
+
+      {canPromoteToDirector && (
+        <div className="mb-6 max-w-md">
+          <PromoteToDirectorForm partnerId={partner.id} defaultBusinessName={partner.business_name} />
+        </div>
+      )}
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="module-panel p-3">

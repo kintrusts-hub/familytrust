@@ -30,6 +30,30 @@ export async function inviteDirector(_prevState: ActionState, formData: FormData
   return { success: true };
 }
 
+// Shared by addExistingUserAsDirector and promoteChannelPartnerToDirector —
+// both know the exact user_id already (one from an email lookup, the other
+// from a channel_partner_members row), so this just does the two inserts.
+async function createDirectorForUser(
+  admin: ReturnType<typeof createServiceRoleClient>,
+  userId: string,
+  businessName: string,
+  overrideCommissionPercent: number
+): Promise<ActionState> {
+  const { data: director, error: directorError } = await admin
+    .from("directors")
+    .insert({ business_name: businessName, override_commission_percent: overrideCommissionPercent })
+    .select()
+    .single();
+  if (directorError || !director) return { success: false, error: directorError?.message ?? "Could not create director." };
+
+  const { error: memberError } = await admin
+    .from("director_members")
+    .insert({ director_id: director.id, user_id: userId, role: "owner" });
+  if (memberError) return { success: false, error: memberError.message };
+
+  return { success: true };
+}
+
 // Links an EXISTING partner-app user (e.g. a channel-partner owner who
 // should also be a director) as a director — no invite email, since they
 // already have a login. auth.users isn't a queryable PostgREST table (no
@@ -50,20 +74,42 @@ export async function addExistingUserAsDirector(_prevState: ActionState, formDat
   const user = userList.users.find((u) => u.email?.toLowerCase() === email);
   if (!user) return { success: false, error: "No existing account found with that email." };
 
-  const { data: director, error: directorError } = await admin
-    .from("directors")
-    .insert({ business_name: businessName, override_commission_percent: overrideCommissionPercent })
-    .select()
-    .single();
-  if (directorError || !director) return { success: false, error: directorError?.message ?? "Could not create director." };
+  const result = await createDirectorForUser(admin, user.id, businessName, overrideCommissionPercent);
+  if (result?.success) revalidatePath("/admin/directors");
+  return result;
+}
 
-  const { error: memberError } = await admin
-    .from("director_members")
-    .insert({ director_id: director.id, user_id: user.id, role: "owner" });
+// Same as addExistingUserAsDirector, but for an already-known channel
+// partner (button on their admin detail page) — the owning user_id comes
+// straight from their channel_partner_members row, no email re-entry and no
+// risk of promoting the wrong person by typo.
+export async function promoteChannelPartnerToDirector(
+  _prevState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  await requireAdmin();
+  const admin = createServiceRoleClient();
+
+  const partnerId = String(formData.get("partner_id") || "").trim();
+  const businessName = String(formData.get("business_name") || "").trim();
+  const overrideCommissionPercent = Number(formData.get("override_commission_percent")) || 10;
+  if (!partnerId || !businessName) return { success: false, error: "Business name is required." };
+
+  const { data: member, error: memberError } = await admin
+    .from("channel_partner_members")
+    .select("user_id")
+    .eq("channel_partner_id", partnerId)
+    .eq("role", "owner")
+    .maybeSingle();
   if (memberError) return { success: false, error: memberError.message };
+  if (!member) return { success: false, error: "This partner has no owner account to promote." };
 
-  revalidatePath("/admin/directors");
-  return { success: true };
+  const result = await createDirectorForUser(admin, member.user_id, businessName, overrideCommissionPercent);
+  if (result?.success) {
+    revalidatePath("/admin/directors");
+    revalidatePath(`/admin/channel-partners/${partnerId}`);
+  }
+  return result;
 }
 
 export async function setDirectorStatus(formData: FormData): Promise<void> {

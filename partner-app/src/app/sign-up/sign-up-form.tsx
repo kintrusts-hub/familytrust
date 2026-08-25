@@ -14,7 +14,7 @@ export function SignUpForm() {
       <h1 className="brand-heading mb-2 text-xl font-semibold">Become a KinTrusts channel partner</h1>
       <p className="text-muted mb-6 text-sm">
         Buy Wills/Trusts bundles in bulk at a tier discount, then gift or resell them to your own
-        customers. Signup is instant — no approval wait.
+        customers. New accounts are reviewed before activation — usually within a business day.
       </p>
 
       {state?.message ? (

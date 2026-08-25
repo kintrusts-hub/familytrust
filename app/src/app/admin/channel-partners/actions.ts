@@ -54,6 +54,32 @@ export async function setPartnerStatus(formData: FormData): Promise<void> {
   revalidatePath(`/admin/channel-partners/${partnerId}`);
 }
 
+// A self-signed-up partner (0027_partner_approval_and_director_invites.sql)
+// starts 'pending' — this is the general admin approval path, available for
+// every pending partner regardless of who recruited them. Directors get
+// their own narrower version of this (approveTeamPartner in partner-app's
+// dashboard/actions.ts) scoped to only the partners they invited, but
+// nothing is hidden from admin — this stays available as the override.
+export async function approveChannelPartner(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const admin = createServiceRoleClient();
+  const partnerId = String(formData.get("partner_id"));
+
+  const { data: partner, error: partnerError } = await admin
+    .from("channel_partners")
+    .select("status")
+    .eq("id", partnerId)
+    .single();
+  if (partnerError || !partner) throw new Error(partnerError?.message ?? "Partner not found");
+  if (partner.status !== "pending") throw new Error("Partner is not pending approval");
+
+  const { error } = await admin.from("channel_partners").update({ status: "active" }).eq("id", partnerId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/admin/channel-partners");
+  revalidatePath(`/admin/channel-partners/${partnerId}`);
+}
+
 // Records a bulk-buy request at the partner's *current* tier discount
 // (§9.2: locked in at request time, not retroactively repriced). Stands in
 // for the partner-portal "buy credits" flow (§9.4) until that exists —

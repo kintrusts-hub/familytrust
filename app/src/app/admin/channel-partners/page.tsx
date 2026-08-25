@@ -7,7 +7,7 @@ import { TierBadge } from "./tier-badge";
 import { NewPartnerForm } from "./new-partner-form";
 
 const TIERS = ["bronze", "silver", "gold", "platinum"];
-const PARTNER_STATUSES = ["active", "suspended"];
+const PARTNER_STATUSES = ["pending", "active", "suspended"];
 
 // Aggregate credit stats are computed in-memory (same "hundreds of rows"
 // approach as admin/customers, admin/orders) rather than as SQL — there's no

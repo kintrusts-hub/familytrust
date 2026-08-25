@@ -27,10 +27,11 @@ export async function requestPurchase(_prevState: ActionState, formData: FormDat
 
   const { data: partner, error: partnerError } = await supabase
     .from("channel_partners")
-    .select("current_tier")
+    .select("current_tier, status")
     .eq("id", channelPartnerId)
     .single();
   if (partnerError || !partner) return { success: false, error: partnerError?.message ?? "Partner not found." };
+  if (partner.status !== "active") return { success: false, error: "Your account is pending approval." };
 
   const tier = partner.current_tier as PartnerTier;
   const unitPriceCents = discountedUnitPriceCents(bundleType, tier);
@@ -67,10 +68,11 @@ export async function inviteCustomer(_prevState: ActionState, formData: FormData
 
   const { data: partner, error: partnerError } = await admin
     .from("channel_partners")
-    .select("business_name")
+    .select("business_name, status")
     .eq("id", channelPartnerId)
     .single();
   if (partnerError || !partner) return { success: false, error: partnerError?.message ?? "Partner not found." };
+  if (partner.status !== "active") return { success: false, error: "Your account is pending approval." };
 
   const { data: credit, error: creditError } = await admin
     .from("partner_credits")
@@ -95,6 +97,64 @@ export async function inviteCustomer(_prevState: ActionState, formData: FormData
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : "Invite email failed to send." };
   }
+
+  revalidatePath("/dashboard");
+  return { success: true };
+}
+
+// Lets a Director recruit his own team instead of every partner having to
+// go through admin by hand — same inviteUserByEmail pattern as
+// admin/directors/actions.ts's inviteDirector, but scoped to the calling
+// director's own directorId (from the verified session, not a
+// client-supplied value). handle_new_user() (0027_partner_approval_and_
+// director_invites.sql) reads invited_by_director_id to pre-assign the new
+// partner to this director and land them 'pending' — same gate a plain
+// public self-signup gets, just pre-attributed to him.
+export async function inviteTeamPartner(_prevState: ActionState, formData: FormData): Promise<ActionState> {
+  const { directorId } = await verifyPartnerSession();
+  if (!directorId) return { success: false, error: "Only a director can invite team partners." };
+  const admin = createServiceRoleClient();
+
+  const email = String(formData.get("email") || "").trim();
+  const businessName = String(formData.get("business_name") || "").trim();
+  if (!email || !businessName) return { success: false, error: "Email and business name are required." };
+
+  const { error } = await admin.auth.admin.inviteUserByEmail(email, {
+    data: {
+      channel_partner_business_name: businessName,
+      invited_by_director_id: directorId,
+    },
+  });
+  if (error) return { success: false, error: error.message };
+
+  return { success: true };
+}
+
+// A director can only ever approve a partner he's the one assigned to —
+// verified server-side against the session's own directorId, not just
+// trusted from the form, same pattern as channelPartnerId-scoped writes
+// above. Admin retains the same approval power for every partner regardless
+// of who recruited them (approveChannelPartner, admin/channel-partners/
+// actions.ts) — this is a narrower, delegated fast path, not a replacement.
+export async function approveTeamPartner(_prevState: ActionState, formData: FormData): Promise<ActionState> {
+  const { directorId } = await verifyPartnerSession();
+  if (!directorId) return { success: false, error: "Only a director can approve team partners." };
+  const admin = createServiceRoleClient();
+
+  const partnerId = String(formData.get("partner_id") || "").trim();
+  if (!partnerId) return { success: false, error: "A partner is required." };
+
+  const { data: partner, error: partnerError } = await admin
+    .from("channel_partners")
+    .select("director_id, status")
+    .eq("id", partnerId)
+    .single();
+  if (partnerError || !partner) return { success: false, error: partnerError?.message ?? "Partner not found." };
+  if (partner.director_id !== directorId) return { success: false, error: "Not your team member." };
+  if (partner.status !== "pending") return { success: false, error: "Partner is not pending approval." };
+
+  const { error } = await admin.from("channel_partners").update({ status: "active" }).eq("id", partnerId);
+  if (error) return { success: false, error: error.message };
 
   revalidatePath("/dashboard");
   return { success: true };
