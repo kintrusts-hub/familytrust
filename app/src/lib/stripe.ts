@@ -21,8 +21,8 @@ export function getStripe(): Stripe {
 // WILLS_REQUIREMENTS.md §13: freemium unlock — free to complete the
 // questionnaire, pay once to unlock the final, watermark-free documents.
 // One-time fee, decided pricing (not a placeholder).
-export const WILLS_BUNDLE_PRICE_CENTS = 4900;
-export const WILLS_BUNDLE_COUPLE_PRICE_CENTS = 9900;
+export const WILLS_BUNDLE_PRICE_CENTS = 5000;
+export const WILLS_BUNDLE_COUPLE_PRICE_CENTS = 10000;
 
 // TRUSTS_REQUIREMENTS.md §13: same freemium pattern, priced higher than
 // Wills — deed drafting/recording carries more per-state legal complexity
@@ -30,8 +30,8 @@ export const WILLS_BUNDLE_COUPLE_PRICE_CENTS = 9900;
 // POA, Durable POA, Advance Directive, HIPAA Authorization, and a Bill of
 // Transfer added alongside the RLT/pour-over will/Certificate of Trust) it
 // also covers nearly triple the documents of the Wills bundle.
-export const TRUSTS_BUNDLE_PRICE_CENTS = 29900;
-export const TRUSTS_BUNDLE_COUPLE_PRICE_CENTS = 49900;
+export const TRUSTS_BUNDLE_PRICE_CENTS = 30000;
+export const TRUSTS_BUNDLE_COUPLE_PRICE_CENTS = 50000;
 
 export const BUNDLE_PRICE_CENTS: Record<string, number> = {
   wills_bundle: WILLS_BUNDLE_PRICE_CENTS,

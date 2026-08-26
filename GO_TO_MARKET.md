@@ -4,7 +4,7 @@ Living document. Updated as we brainstorm. Status markers: `[OPEN]` = needs a de
 
 ## 1. Where we start from
 
-- Today KinTrusts is pure self-serve D2C: a customer finds the site, signs up, fills out a free questionnaire, pays once to unlock final documents ($49–99 Wills, $299–499 Trusts — see [[WILLS_REQUIREMENTS.md]] §13, [[TRUSTS_REQUIREMENTS.md]] §13).
+- Today KinTrusts is pure self-serve D2C: a customer finds the site, signs up, fills out a free questionnaire, pays once to unlock final documents ($50–100 Wills, $300–500 Trusts — see [[WILLS_REQUIREMENTS.md]] §13, [[TRUSTS_REQUIREMENTS.md]] §13).
 - Everything below is about *additional* distribution — channels where someone else puts KinTrusts in front of a customer, instead of the customer finding us directly.
 - Three shapes of partnership recur across every idea below, worth naming up front since they trade off differently:
   1. **Referral/affiliate** — partner sends traffic, gets a commission per sale. Lowest effort/risk for both sides, lowest revenue per partner.
@@ -56,7 +56,7 @@ Not "influencers" as a blob — five distinct tiers, each with a different recru
 
 ### 6.2 Commission structure
 
-- Given the actual price points ($49–99 Wills, $99–299 for couples, $149–299 Trusts), a **flat fee per sale** is probably more legible to affiliates than a percentage — 25–30% of a $49 sale is ~$12–15, which reads as unimpressive next to a flat "$15 per Wills sale, $40 per Trusts sale" framing, even though the math is similar. Competitors in this space (Trust & Will and similar) reportedly run percentage-based programs in roughly that range — worth treating as directional context, not a verified number, since I don't have confirmed current figures.
+- Given the actual price points ($50–100 Wills, $300–500 Trusts), a **flat fee per sale** is probably more legible to affiliates than a percentage — 25–30% of a $50 sale is ~$12–15, which reads as unimpressive next to a flat "$15 per Wills sale, $40 per Trusts sale" framing, even though the math is similar. Competitors in this space (Trust & Will and similar) reportedly run percentage-based programs in roughly that range — worth treating as directional context, not a verified number, since I don't have confirmed current figures.
 - **Volume tiers** are worth considering on top of a base rate — a creator who drives real volume gets bumped to a higher rate, which gives Tier 1 creators (§6.1) a reason to prioritize this over a flat-fee-only competitor offer.
 - **Cookie/attribution window matters more here than in typical affiliate marketing** — a will/trust purchase is not an impulse buy; someone might watch a video, sit on it for weeks (maybe waiting to discuss with a spouse), then come back. A short 7-day cookie would undercount real affiliate-driven sales. 30–45 days is a more honest window given the actual consideration cycle.
 
@@ -95,7 +95,7 @@ Not "influencers" as a blob — five distinct tiers, each with a different recru
 
 ## 7. Partnership mechanics — open questions regardless of channel
 
-- Referral commission structure: flat fee per sale vs. percentage of the $49–499 price points, and whether couple-pricing orders (see [[WILLS_REQUIREMENTS.md]] §13) get a different commission.
+- Referral commission structure: flat fee per sale vs. percentage of the $50–500 price points, and whether couple-pricing orders (see [[WILLS_REQUIREMENTS.md]] §13) get a different commission.
 - Attribution/tracking: needs a referral-code or partner-link system before any of this is operationally real — nothing in the current schema (`orders`, `plans`) tracks a referral source today.
 - Volume pricing for enterprise/white-label: per-seat vs. flat-fee vs. revenue share, and whether a large employer license implies unlimited use by employees or a capped number of documents.
 - Co-branding/legal review: any partner-facing surface (referral landing page, embedded widget, white-label instance) needs the same "not legal advice" disclaimer treatment as the core product — this shouldn't get diluted or buried in a partner's branding.

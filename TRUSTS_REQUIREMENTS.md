@@ -88,7 +88,7 @@ Living document. Updated as we brainstorm. Status markers: `[OPEN]` = needs a de
 ## 13. Monetization & Business Model
 - [DECIDED] Sold as a **separate bundle from Wills**, not automatically included, but cross-sold aggressively at natural moments — a Wills customer who indicates they own real estate gets prompted toward the trust decision-quiz (§2); a trust customer gets the pour-over will bundled in automatically (§4).
 - [DECIDED] Same freemium pattern as Wills for consistency: free intake, pay to unlock final signing-ready documents ([[WILLS_REQUIREMENTS.md]] §13).
-- [DECIDED] Priced **higher than the Wills bundle** — deed drafting and recording instructions carry real per-state legal complexity and liability that the will bundle doesn't; priced at $299 single / $499 couple (or joint trust) to also reflect the expanded document set (§4), nearly triple the Wills bundle's document count.
+- [DECIDED] Priced **higher than the Wills bundle** — deed drafting and recording instructions carry real per-state legal complexity and liability that the will bundle doesn't; priced at $300 single / $500 couple (or joint trust) to also reflect the expanded document set (§4), nearly triple the Wills bundle's document count.
 - [DECIDED] Combined discount offered if a household purchases both the Wills and Trusts bundles.
 
 ## 14. Open Questions Log

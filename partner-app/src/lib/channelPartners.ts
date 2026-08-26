@@ -24,8 +24,8 @@ export const TIER_DISCOUNT_PERCENT: Record<PartnerTier, number> = {
 // since a partner credit only ever covers one plan (see ../app's checkout
 // route comment on the redemption branch).
 export const BUNDLE_PRICE_CENTS: Record<string, number> = {
-  wills_bundle: 4900,
-  trusts_bundle: 29900,
+  wills_bundle: 5000,
+  trusts_bundle: 30000,
 };
 
 export function discountedUnitPriceCents(bundleType: string, tier: PartnerTier): number {
