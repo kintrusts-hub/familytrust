@@ -1,10 +1,11 @@
+import { redirect } from "next/navigation";
+import { verifyPartnerSession } from "@/lib/dal";
 import { StatusBadge } from "@/components/status-badge";
 import { TierBadge } from "@/components/tier-badge";
+import { DashboardNav } from "../dashboard-nav";
+import { Pagination, PAGE_SIZE } from "../pagination";
 import { InviteTeamPartnerForm } from "./invite-team-partner-form";
 import { ApproveTeamPartnerButton } from "./approve-team-partner-button";
-import type { createClient } from "@/lib/supabase/server";
-
-type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 const BUNDLE_LABELS: Record<string, string> = {
   wills_bundle: "Wills",
@@ -17,8 +18,19 @@ const formatCurrency = (cents: number) =>
 // Read-only — marking a payout paid stays an admin-only action
 // (app/src/app/admin/directors/actions.ts's markCommissionPaid), same as
 // confirmPurchase never being partner-writable.
-export async function DirectorSection({ supabase, directorId }: { supabase: Supabase; directorId: string }) {
-  const [{ data: director }, { data: partners }, { data: payouts }] = await Promise.all([
+export default async function DirectorDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ partners_page?: string; commission_page?: string }>;
+}) {
+  const { supabase, channelPartnerId, directorId } = await verifyPartnerSession();
+  if (!directorId) redirect("/dashboard");
+
+  const params = await searchParams;
+  const partnersPage = Math.max(1, Number(params.partners_page) || 1);
+  const commissionPage = Math.max(1, Number(params.commission_page) || 1);
+
+  const [{ data: director }, { data: allPartners }, { data: allPayouts }] = await Promise.all([
     supabase
       .from("directors")
       .select("business_name, override_commission_percent, status")
@@ -35,13 +47,18 @@ export async function DirectorSection({ supabase, directorId }: { supabase: Supa
       .order("created_at", { ascending: false }),
   ]);
 
-  const partnerNameById = new Map((partners ?? []).map((p) => [p.id, p.business_name]));
-  const unpaidTotalCents = (payouts ?? [])
-    .filter((p) => p.status === "unpaid")
-    .reduce((sum, p) => sum + p.commission_cents, 0);
+  const partners = allPartners ?? [];
+  const payouts = allPayouts ?? [];
+  const partnerNameById = new Map(partners.map((p) => [p.id, p.business_name]));
+  const unpaidTotalCents = payouts.filter((p) => p.status === "unpaid").reduce((sum, p) => sum + p.commission_cents, 0);
+
+  const partnerRows = partners.slice((partnersPage - 1) * PAGE_SIZE, partnersPage * PAGE_SIZE);
+  const payoutRows = payouts.slice((commissionPage - 1) * PAGE_SIZE, commissionPage * PAGE_SIZE);
 
   return (
-    <>
+    <main className="space-y-6 p-8">
+      {channelPartnerId && <DashboardNav active="director" />}
+
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold">{director?.business_name} — Director</h1>
@@ -53,7 +70,7 @@ export async function DirectorSection({ supabase, directorId }: { supabase: Supa
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="module-panel p-3">
           <p className="text-muted text-xs">Partners you oversee</p>
-          <p className="text-lg font-semibold">{partners?.length ?? 0}</p>
+          <p className="text-lg font-semibold">{partners.length}</p>
         </div>
         <div className="module-panel p-3">
           <p className="text-muted text-xs">Unpaid commission</p>
@@ -75,7 +92,7 @@ export async function DirectorSection({ supabase, directorId }: { supabase: Supa
             </tr>
           </thead>
           <tbody>
-            {(partners ?? []).map((p) => (
+            {partnerRows.map((p) => (
               <tr key={p.id} className="border-b" style={{ borderColor: "var(--color-border)" }}>
                 <td className="py-2">{p.business_name}</td>
                 <td className="py-2">
@@ -89,12 +106,19 @@ export async function DirectorSection({ supabase, directorId }: { supabase: Supa
             ))}
           </tbody>
         </table>
-        {!partners?.length && (
+        {!partners.length && (
           <p className="text-muted mt-2 text-sm">
             No partners assigned to you yet — invite one above, or ask KinTrusts to assign an existing
             partner to you.
           </p>
         )}
+        <Pagination
+          basePath="/dashboard/director"
+          searchParams={params}
+          paramName="partners_page"
+          page={partnersPage}
+          totalCount={partners.length}
+        />
       </section>
 
       <section>
@@ -110,7 +134,7 @@ export async function DirectorSection({ supabase, directorId }: { supabase: Supa
             </tr>
           </thead>
           <tbody>
-            {(payouts ?? []).map((p, i) => (
+            {payoutRows.map((p, i) => (
               <tr key={i} className="border-b" style={{ borderColor: "var(--color-border)" }}>
                 <td className="py-2">{partnerNameById.get(p.channel_partner_id) ?? "—"}</td>
                 <td className="py-2">{BUNDLE_LABELS[p.bundle_type] ?? p.bundle_type}</td>
@@ -123,12 +147,19 @@ export async function DirectorSection({ supabase, directorId }: { supabase: Supa
             ))}
           </tbody>
         </table>
-        {!payouts?.length && (
+        {!payouts.length && (
           <p className="text-muted mt-2 text-sm">
             No commission yet — this fills in as your partners&apos; customers redeem credits.
           </p>
         )}
+        <Pagination
+          basePath="/dashboard/director"
+          searchParams={params}
+          paramName="commission_page"
+          page={commissionPage}
+          totalCount={payouts.length}
+        />
       </section>
-    </>
+    </main>
   );
 }

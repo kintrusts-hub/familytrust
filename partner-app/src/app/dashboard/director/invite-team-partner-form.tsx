@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
-import { inviteTeamPartner, type ActionState } from "./actions";
+import { inviteTeamPartner, type ActionState } from "../actions";
 
 export function InviteTeamPartnerForm() {
   const [state, formAction] = useActionState<ActionState, FormData>(inviteTeamPartner, null);

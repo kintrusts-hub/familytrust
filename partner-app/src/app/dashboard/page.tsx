@@ -1,43 +1,60 @@
+import { redirect } from "next/navigation";
 import { verifyPartnerSession } from "@/lib/dal";
 import { StatusBadge } from "@/components/status-badge";
 import { TierBadge } from "@/components/tier-badge";
 import { BuyCreditsForm } from "./buy-credits-form";
 import { InviteForm } from "./invite-form";
-import { DirectorSection } from "./director-section";
+import { DashboardNav } from "./dashboard-nav";
+import { Pagination, PAGE_SIZE } from "./pagination";
 
 const BUNDLE_LABELS: Record<string, string> = {
   wills_bundle: "Wills",
   trusts_bundle: "Trusts",
 };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ purchases_page?: string; invites_page?: string }>;
+}) {
   const { supabase, channelPartnerId, directorId } = await verifyPartnerSession();
+  if (!channelPartnerId) {
+    if (directorId) redirect("/dashboard/director");
+    redirect("/sign-up?error=no-partner-account");
+  }
 
-  const [{ data: partner }, { data: purchases }, { data: credits }] = channelPartnerId
-    ? await Promise.all([
-        supabase
-          .from("channel_partners")
-          .select("business_name, current_tier, status")
-          .eq("id", channelPartnerId)
-          .single(),
-        supabase
-          .from("partner_credit_purchases")
-          .select("id, bundle_type, quantity, total_cents, reference_code, status, created_at")
-          .eq("channel_partner_id", channelPartnerId)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("partner_credits")
-          .select("bundle_type, status, invited_email, invited_at, redeemed_at")
-          .eq("channel_partner_id", channelPartnerId)
-          .order("created_at", { ascending: false }),
-      ])
-    : [{ data: null }, { data: null }, { data: null }];
+  const params = await searchParams;
+  const purchasesPage = Math.max(1, Number(params.purchases_page) || 1);
+  const invitesPage = Math.max(1, Number(params.invites_page) || 1);
 
-  const creditRows = credits ?? [];
+  const [{ data: partner }, { data: allPurchases }, { data: allCredits }] = await Promise.all([
+    supabase
+      .from("channel_partners")
+      .select("business_name, current_tier, status")
+      .eq("id", channelPartnerId)
+      .single(),
+    supabase
+      .from("partner_credit_purchases")
+      .select("id, bundle_type, quantity, total_cents, reference_code, status, created_at")
+      .eq("channel_partner_id", channelPartnerId)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("partner_credits")
+      .select("bundle_type, status, invited_email, invited_at, redeemed_at")
+      .eq("channel_partner_id", channelPartnerId)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  const purchases = allPurchases ?? [];
+  const creditRows = allCredits ?? [];
+  const invites = creditRows.filter((c) => c.status !== "available");
   const summary = { available: 0, invited: 0, redeemed: 0, expired: 0 };
   for (const c of creditRows) {
     summary[c.status as keyof typeof summary]++;
   }
+
+  const purchaseRows = purchases.slice((purchasesPage - 1) * PAGE_SIZE, purchasesPage * PAGE_SIZE);
+  const inviteRows = invites.slice((invitesPage - 1) * PAGE_SIZE, invitesPage * PAGE_SIZE);
 
   const paymentInstructions =
     process.env.PARTNER_PAYMENT_INSTRUCTIONS ?? "Payment instructions have not been configured yet — contact KinTrusts.";
@@ -45,131 +62,133 @@ export default async function DashboardPage() {
 
   return (
     <main className="space-y-6 p-8">
-      {channelPartnerId && (
+      {directorId && <DashboardNav active="partner" />}
+
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-semibold">{partner?.business_name}</h1>
+          {isPending && (
+            <p className="text-sm text-amber-700">
+              Your account is pending approval — you&apos;ll be notified once it&apos;s active.
+            </p>
+          )}
+          {partner?.status === "suspended" && (
+            <p className="text-sm text-red-600">
+              Your account is currently suspended — contact KinTrusts if you believe this is a mistake.
+            </p>
+          )}
+        </div>
+        {partner && <TierBadge tier={partner.current_tier} />}
+      </div>
+
+      {!isPending && (
         <>
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl font-semibold">{partner?.business_name}</h1>
-              {isPending && (
-                <p className="text-sm text-amber-700">
-                  Your account is pending approval — you&apos;ll be notified once it&apos;s active.
-                </p>
-              )}
-              {partner?.status === "suspended" && (
-                <p className="text-sm text-red-600">
-                  Your account is currently suspended — contact KinTrusts if you believe this is a mistake.
-                </p>
-              )}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="module-panel p-3">
+              <p className="text-muted text-xs">Available credits</p>
+              <p className="text-lg font-semibold">{summary.available}</p>
             </div>
-            {partner && <TierBadge tier={partner.current_tier} />}
+            <div className="module-panel p-3">
+              <p className="text-muted text-xs">Customer invites sent</p>
+              <p className="text-lg font-semibold">{summary.invited}</p>
+            </div>
+            <div className="module-panel p-3">
+              <p className="text-muted text-xs">Redeemed</p>
+              <p className="text-lg font-semibold">{summary.redeemed}</p>
+            </div>
+            <div className="module-panel p-3">
+              <p className="text-muted text-xs">Expired</p>
+              <p className="text-lg font-semibold">{summary.expired}</p>
+            </div>
           </div>
 
-          {!isPending && (
-            <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="module-panel p-3">
-                  <p className="text-muted text-xs">Available credits</p>
-                  <p className="text-lg font-semibold">{summary.available}</p>
-                </div>
-                <div className="module-panel p-3">
-                  <p className="text-muted text-xs">Invited</p>
-                  <p className="text-lg font-semibold">{summary.invited}</p>
-                </div>
-                <div className="module-panel p-3">
-                  <p className="text-muted text-xs">Redeemed</p>
-                  <p className="text-lg font-semibold">{summary.redeemed}</p>
-                </div>
-                <div className="module-panel p-3">
-                  <p className="text-muted text-xs">Expired</p>
-                  <p className="text-lg font-semibold">{summary.expired}</p>
-                </div>
-              </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <BuyCreditsForm />
+            <InviteForm />
+          </div>
 
-              <div className="grid gap-6 lg:grid-cols-2">
-                <BuyCreditsForm />
-                <InviteForm />
-              </div>
+          <section className="module-panel p-4">
+            <h2 className="mb-2 text-sm font-medium">How to pay</h2>
+            <pre className="text-muted whitespace-pre-wrap text-xs">{paymentInstructions}</pre>
+          </section>
 
-              <section className="module-panel p-4">
-                <h2 className="mb-2 text-sm font-medium">How to pay</h2>
-                <pre className="text-muted whitespace-pre-wrap text-xs">{paymentInstructions}</pre>
-              </section>
+          <section>
+            <h2 className="mb-2 text-sm font-medium">Purchase history</h2>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
+                  <th className="py-2">Bundle</th>
+                  <th className="py-2">Qty</th>
+                  <th className="py-2">Total</th>
+                  <th className="py-2">Reference code</th>
+                  <th className="py-2">Status</th>
+                  <th className="py-2">Requested</th>
+                </tr>
+              </thead>
+              <tbody>
+                {purchaseRows.map((p) => (
+                  <tr key={p.id} className="border-b" style={{ borderColor: "var(--color-border)" }}>
+                    <td className="py-2">{BUNDLE_LABELS[p.bundle_type] ?? p.bundle_type}</td>
+                    <td className="py-2">{p.quantity}</td>
+                    <td className="py-2">
+                      {(p.total_cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" })}
+                    </td>
+                    <td className="py-2 font-mono text-xs">{p.reference_code}</td>
+                    <td className="py-2">
+                      <StatusBadge status={p.status} />
+                    </td>
+                    <td className="py-2">{new Date(p.created_at).toLocaleDateString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!purchases.length && <p className="text-muted mt-2 text-sm">No purchases yet.</p>}
+            <Pagination
+              basePath="/dashboard"
+              searchParams={params}
+              paramName="purchases_page"
+              page={purchasesPage}
+              totalCount={purchases.length}
+            />
+          </section>
 
-              <section>
-                <h2 className="mb-2 text-sm font-medium">Purchase history</h2>
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
-                      <th className="py-2">Bundle</th>
-                      <th className="py-2">Qty</th>
-                      <th className="py-2">Total</th>
-                      <th className="py-2">Reference code</th>
-                      <th className="py-2">Status</th>
-                      <th className="py-2">Requested</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(purchases ?? []).map((p) => (
-                      <tr key={p.id} className="border-b" style={{ borderColor: "var(--color-border)" }}>
-                        <td className="py-2">{BUNDLE_LABELS[p.bundle_type] ?? p.bundle_type}</td>
-                        <td className="py-2">{p.quantity}</td>
-                        <td className="py-2">
-                          {(p.total_cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" })}
-                        </td>
-                        <td className="py-2 font-mono text-xs">{p.reference_code}</td>
-                        <td className="py-2">
-                          <StatusBadge status={p.status} />
-                        </td>
-                        <td className="py-2">{new Date(p.created_at).toLocaleDateString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {!purchases?.length && <p className="text-muted mt-2 text-sm">No purchases yet.</p>}
-              </section>
-
-              <section>
-                <h2 className="mb-2 text-sm font-medium">Sent invites</h2>
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
-                      <th className="py-2">Bundle</th>
-                      <th className="py-2">Email</th>
-                      <th className="py-2">Status</th>
-                      <th className="py-2">Invited</th>
-                      <th className="py-2">Redeemed</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {creditRows
-                      .filter((c) => c.status !== "available")
-                      .map((c, i) => (
-                        <tr key={i} className="border-b" style={{ borderColor: "var(--color-border)" }}>
-                          <td className="py-2">{BUNDLE_LABELS[c.bundle_type] ?? c.bundle_type}</td>
-                          <td className="py-2">{c.invited_email ?? "—"}</td>
-                          <td className="py-2">
-                            <StatusBadge status={c.status} />
-                          </td>
-                          <td className="py-2">
-                            {c.invited_at ? new Date(c.invited_at).toLocaleDateString() : "—"}
-                          </td>
-                          <td className="py-2">
-                            {c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : "—"}
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-                {!creditRows.some((c) => c.status !== "available") && (
-                  <p className="text-muted mt-2 text-sm">No invites sent yet.</p>
-                )}
-              </section>
-            </>
-          )}
+          <section>
+            <h2 className="mb-2 text-sm font-medium">Customer invites sent</h2>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
+                  <th className="py-2">Bundle</th>
+                  <th className="py-2">Email</th>
+                  <th className="py-2">Status</th>
+                  <th className="py-2">Invited</th>
+                  <th className="py-2">Redeemed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {inviteRows.map((c, i) => (
+                  <tr key={i} className="border-b" style={{ borderColor: "var(--color-border)" }}>
+                    <td className="py-2">{BUNDLE_LABELS[c.bundle_type] ?? c.bundle_type}</td>
+                    <td className="py-2">{c.invited_email ?? "—"}</td>
+                    <td className="py-2">
+                      <StatusBadge status={c.status} />
+                    </td>
+                    <td className="py-2">{c.invited_at ? new Date(c.invited_at).toLocaleDateString() : "—"}</td>
+                    <td className="py-2">{c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!invites.length && <p className="text-muted mt-2 text-sm">No invites sent yet.</p>}
+            <Pagination
+              basePath="/dashboard"
+              searchParams={params}
+              paramName="invites_page"
+              page={invitesPage}
+              totalCount={invites.length}
+            />
+          </section>
         </>
       )}
-
-      {directorId && <DirectorSection supabase={supabase} directorId={directorId} />}
     </main>
   );
 }
