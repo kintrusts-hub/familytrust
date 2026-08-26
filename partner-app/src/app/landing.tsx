@@ -86,10 +86,10 @@ export function Landing() {
       <section id="pricing" className="mx-auto w-full max-w-3xl scroll-mt-6 px-8 pb-16">
         <h2 className="brand-heading mb-1 text-center text-lg font-semibold">Tier discounts</h2>
         <p className="text-muted mb-6 text-center text-sm">
-          Set annually from your prior year's volume — mid-year upgrades apply immediately and
+          Set annually from your prior year&apos;s volume — mid-year upgrades apply immediately and
           never fall back until the next January 1st.
         </p>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-3">
           {TIERS.map(({ tier, range }) => (
             <div key={tier} className="module-panel p-5 text-center">
               <h3 className="brand-heading text-lg font-semibold capitalize">{tier}</h3>
@@ -114,7 +114,6 @@ export function Landing() {
         </div>
         <p className="text-muted mt-4 text-center text-xs">
           Retail: {formatPrice(BUNDLE_PRICE_CENTS.wills_bundle)} Wills · {formatPrice(BUNDLE_PRICE_CENTS.trusts_bundle)} Trusts.
-          What you charge your own customers is entirely up to you.
         </p>
       </section>
     </main>
