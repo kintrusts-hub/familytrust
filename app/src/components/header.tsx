@@ -36,6 +36,9 @@ export async function Header() {
           <Link href="/pricing" className="hover:underline">
             Pricing
           </Link>
+          <a href="https://partner.kintrusts.com" target="_blank" rel="noopener noreferrer" className="hover:underline">
+            Partners
+          </a>
           {user ? (
             <>
               <Link href="/dashboard" className="hover:underline">

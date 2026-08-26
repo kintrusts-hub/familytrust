@@ -70,6 +70,15 @@ export function MobileNav({
           <Link href="/pricing" className="py-2" onClick={close}>
             Pricing
           </Link>
+          <a
+            href="https://partner.kintrusts.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="py-2"
+            onClick={close}
+          >
+            Partners
+          </a>
           {isAuthed ? (
             <>
               <Link href="/dashboard" className="py-2" onClick={close}>
