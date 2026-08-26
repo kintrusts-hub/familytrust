@@ -8,7 +8,7 @@ import { TierBadge } from "../tier-badge";
 import { PurchaseRequestForm } from "./purchase-request-form";
 import { InviteCustomerForm } from "./invite-customer-form";
 import { PromoteToDirectorForm } from "./promote-to-director-form";
-import { confirmPurchase, setPartnerStatus, approveChannelPartner } from "../actions";
+import { confirmPurchase, setPartnerStatus, approveChannelPartner, rejectChannelPartner } from "../actions";
 
 const BUNDLE_LABELS: Record<string, string> = {
   wills_bundle: "Wills",
@@ -91,12 +91,20 @@ export default async function ChannelPartnerDetailPage({ params }: { params: Pro
           <TierBadge tier={partner.current_tier} />
           <StatusBadge status={partner.status} />
           {partner.status === "pending" ? (
-            <form action={approveChannelPartner}>
-              <input type="hidden" name="partner_id" value={partner.id} />
-              <button type="submit" className="rounded bg-gray-900 px-3 py-1.5 text-sm text-white">
-                Approve
-              </button>
-            </form>
+            <>
+              <form action={approveChannelPartner}>
+                <input type="hidden" name="partner_id" value={partner.id} />
+                <button type="submit" className="rounded bg-gray-900 px-3 py-1.5 text-sm text-white">
+                  Approve
+                </button>
+              </form>
+              <form action={rejectChannelPartner}>
+                <input type="hidden" name="partner_id" value={partner.id} />
+                <button type="submit" className="rounded border px-3 py-1.5 text-sm text-red-700 hover:bg-red-50">
+                  Reject
+                </button>
+              </form>
+            </>
           ) : (
             <form action={setPartnerStatus}>
               <input type="hidden" name="partner_id" value={partner.id} />

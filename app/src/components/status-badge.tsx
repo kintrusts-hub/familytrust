@@ -23,6 +23,7 @@ const STATUS_STYLES: Record<string, string> = {
   redeemed: "bg-green-100 text-green-800",
   expired: "bg-gray-200 text-gray-700",
   unpaid: "bg-amber-100 text-amber-800",
+  rejected: "bg-red-100 text-red-800",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -46,6 +47,7 @@ const STATUS_LABELS: Record<string, string> = {
   redeemed: "Redeemed",
   expired: "Expired",
   unpaid: "Unpaid",
+  rejected: "Rejected",
 };
 
 export function StatusBadge({ status }: { status: string }) {

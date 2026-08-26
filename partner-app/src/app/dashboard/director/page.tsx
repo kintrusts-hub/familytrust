@@ -6,6 +6,7 @@ import { DashboardNav } from "../dashboard-nav";
 import { Pagination, PAGE_SIZE } from "../pagination";
 import { InviteTeamPartnerForm } from "./invite-team-partner-form";
 import { ApproveTeamPartnerButton } from "./approve-team-partner-button";
+import { RejectTeamPartnerButton } from "./reject-team-partner-button";
 
 const BUNDLE_LABELS: Record<string, string> = {
   wills_bundle: "Wills",
@@ -101,7 +102,14 @@ export default async function DirectorDashboardPage({
                 <td className="py-2">
                   <StatusBadge status={p.status} />
                 </td>
-                <td className="py-2">{p.status === "pending" && <ApproveTeamPartnerButton partnerId={p.id} />}</td>
+                <td className="py-2">
+                  {p.status === "pending" && (
+                    <div className="flex items-center gap-2">
+                      <ApproveTeamPartnerButton partnerId={p.id} />
+                      <RejectTeamPartnerButton partnerId={p.id} />
+                    </div>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

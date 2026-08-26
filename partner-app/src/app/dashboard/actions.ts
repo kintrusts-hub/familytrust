@@ -162,6 +162,35 @@ export async function approveTeamPartner(_prevState: ActionState, formData: Form
   const { error } = await admin.from("channel_partners").update({ status: "active" }).eq("id", partnerId);
   if (error) return { success: false, error: error.message };
 
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/director");
+  return { success: true };
+}
+
+// Declines a pending recruit instead of leaving them stuck forever — same
+// director-ownership check as approveTeamPartner, mirrored exactly except
+// for the target status. Admin retains the same reject power for every
+// partner regardless of who recruited them (rejectChannelPartner,
+// admin/channel-partners/actions.ts).
+export async function rejectTeamPartner(_prevState: ActionState, formData: FormData): Promise<ActionState> {
+  const { directorId } = await verifyPartnerSession();
+  if (!directorId) return { success: false, error: "Only a director can reject team partners." };
+  const admin = createServiceRoleClient();
+
+  const partnerId = String(formData.get("partner_id") || "").trim();
+  if (!partnerId) return { success: false, error: "A partner is required." };
+
+  const { data: partner, error: partnerError } = await admin
+    .from("channel_partners")
+    .select("director_id, status")
+    .eq("id", partnerId)
+    .single();
+  if (partnerError || !partner) return { success: false, error: partnerError?.message ?? "Partner not found." };
+  if (partner.director_id !== directorId) return { success: false, error: "Not your team member." };
+  if (partner.status !== "pending") return { success: false, error: "Partner is not pending approval." };
+
+  const { error } = await admin.from("channel_partners").update({ status: "rejected" }).eq("id", partnerId);
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/dashboard/director");
   return { success: true };
 }

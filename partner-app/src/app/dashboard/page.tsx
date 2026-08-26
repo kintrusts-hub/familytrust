@@ -59,6 +59,8 @@ export default async function DashboardPage({
   const paymentInstructions =
     process.env.PARTNER_PAYMENT_INSTRUCTIONS ?? "Payment instructions have not been configured yet — contact KinTrusts.";
   const isPending = partner?.status === "pending";
+  const isRejected = partner?.status === "rejected";
+  const isOperational = partner?.status === "active";
 
   return (
     <main className="space-y-6 p-8">
@@ -72,6 +74,11 @@ export default async function DashboardPage({
               Your account is pending approval — you&apos;ll be notified once it&apos;s active.
             </p>
           )}
+          {isRejected && (
+            <p className="text-sm text-red-600">
+              Your application was not approved — contact KinTrusts if you believe this is a mistake.
+            </p>
+          )}
           {partner?.status === "suspended" && (
             <p className="text-sm text-red-600">
               Your account is currently suspended — contact KinTrusts if you believe this is a mistake.
@@ -81,7 +88,7 @@ export default async function DashboardPage({
         {partner && <TierBadge tier={partner.current_tier} />}
       </div>
 
-      {!isPending && (
+      {isOperational && (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="module-panel p-3">
