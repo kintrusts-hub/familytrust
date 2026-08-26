@@ -8,7 +8,14 @@ import { TierBadge } from "../tier-badge";
 import { PurchaseRequestForm } from "./purchase-request-form";
 import { InviteCustomerForm } from "./invite-customer-form";
 import { PromoteToDirectorForm } from "./promote-to-director-form";
-import { confirmPurchase, setPartnerStatus, approveChannelPartner, rejectChannelPartner } from "../actions";
+import {
+  confirmPurchase,
+  setPartnerStatus,
+  approveChannelPartner,
+  rejectChannelPartner,
+  setReferralCommissionPercent,
+  markReferralCommissionPaid,
+} from "../actions";
 
 const BUNDLE_LABELS: Record<string, string> = {
   wills_bundle: "Wills",
@@ -20,30 +27,36 @@ export default async function ChannelPartnerDetailPage({ params }: { params: Pro
   const admin = createServiceRoleClient();
   const { id } = await params;
 
-  const [{ data: partner }, { data: purchases }, { data: credits }, { data: tierHistory }] = await Promise.all([
-    admin
-      .from("channel_partners")
-      .select(
-        "id, business_name, contact_name, contact_phone, primary_state, primary_city, current_tier, status, director_id, directors(business_name)"
-      )
-      .eq("id", id)
-      .maybeSingle(),
-    admin
-      .from("partner_credit_purchases")
-      .select("id, bundle_type, quantity, unit_price_cents, total_cents, tier_at_purchase, reference_code, status, confirmed_at, created_at")
-      .eq("channel_partner_id", id)
-      .order("created_at", { ascending: false }),
-    admin
-      .from("partner_credits")
-      .select("bundle_type, status, invited_email, invited_at, redeemed_at")
-      .eq("channel_partner_id", id)
-      .order("created_at", { ascending: false }),
-    admin
-      .from("channel_partner_tier_history")
-      .select("year, units_purchased, tier, changed_at")
-      .eq("channel_partner_id", id)
-      .order("year", { ascending: false }),
-  ]);
+  const [{ data: partner }, { data: purchases }, { data: credits }, { data: tierHistory }, { data: referralCommissions }] =
+    await Promise.all([
+      admin
+        .from("channel_partners")
+        .select(
+          "id, business_name, contact_name, contact_phone, primary_state, primary_city, current_tier, status, director_id, referral_code, referral_commission_percent, directors(business_name)"
+        )
+        .eq("id", id)
+        .maybeSingle(),
+      admin
+        .from("partner_credit_purchases")
+        .select("id, bundle_type, quantity, unit_price_cents, total_cents, tier_at_purchase, reference_code, status, confirmed_at, created_at")
+        .eq("channel_partner_id", id)
+        .order("created_at", { ascending: false }),
+      admin
+        .from("partner_credits")
+        .select("bundle_type, status, invited_email, invited_at, redeemed_at")
+        .eq("channel_partner_id", id)
+        .order("created_at", { ascending: false }),
+      admin
+        .from("channel_partner_tier_history")
+        .select("year, units_purchased, tier, changed_at")
+        .eq("channel_partner_id", id)
+        .order("year", { ascending: false }),
+      admin
+        .from("channel_partner_referral_commissions")
+        .select("id, bundle_type, base_cents, commission_percent_at_payout, commission_cents, status, created_at")
+        .eq("channel_partner_id", id)
+        .order("created_at", { ascending: false }),
+    ]);
 
   if (!partner) notFound();
 
@@ -122,6 +135,30 @@ export default async function ChannelPartnerDetailPage({ params }: { params: Pro
           <PromoteToDirectorForm partnerId={partner.id} defaultBusinessName={partner.business_name} />
         </div>
       )}
+
+      <div className="module-panel mb-6 p-4">
+        <p className="mb-1 text-sm font-medium">Referral link</p>
+        <p className="text-sm text-gray-500">
+          {(process.env.NEXT_PUBLIC_SITE_URL ?? "https://kintrusts.com") + "/sign-up?ref=" + partner.referral_code}
+        </p>
+        <form action={setReferralCommissionPercent} className="mt-2 flex items-center gap-1">
+          <input type="hidden" name="partner_id" value={partner.id} />
+          <label className="text-sm text-gray-500">Commission</label>
+          <input
+            type="number"
+            name="referral_commission_percent"
+            min={0}
+            max={100}
+            step="0.1"
+            defaultValue={partner.referral_commission_percent}
+            className="w-16 rounded border px-2 py-0.5 text-sm"
+          />
+          <span className="text-sm">%</span>
+          <button type="submit" className="rounded border px-2 py-1 text-xs hover:bg-gray-50">
+            Save
+          </button>
+        </form>
+      </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="module-panel p-3">
@@ -225,6 +262,54 @@ export default async function ChannelPartnerDetailPage({ params }: { params: Pro
         </table>
         {!creditRows.some((c) => c.status !== "available") && (
           <p className="mt-2 text-sm text-gray-500">No invites sent yet.</p>
+        )}
+      </section>
+
+      <section className="mb-8">
+        <h2 className="mb-2 text-sm font-medium">Referral commissions</h2>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left">
+              <th className="py-2">Bundle</th>
+              <th className="py-2">Base</th>
+              <th className="py-2">Rate</th>
+              <th className="py-2">Commission</th>
+              <th className="py-2">Status</th>
+              <th className="py-2">Recorded</th>
+              <th className="py-2"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {(referralCommissions ?? []).map((c) => (
+              <tr key={c.id} className="border-b">
+                <td className="py-2">{BUNDLE_LABELS[c.bundle_type] ?? c.bundle_type}</td>
+                <td className="py-2">{formatCurrency(c.base_cents)}</td>
+                <td className="py-2">{c.commission_percent_at_payout}%</td>
+                <td className="py-2 font-medium">{formatCurrency(c.commission_cents)}</td>
+                <td className="py-2">
+                  <StatusBadge status={c.status} />
+                </td>
+                <td className="py-2">{new Date(c.created_at).toLocaleDateString()}</td>
+                <td className="py-2">
+                  {c.status === "unpaid" && (
+                    <form action={markReferralCommissionPaid}>
+                      <input type="hidden" name="commission_id" value={c.id} />
+                      <input type="hidden" name="partner_id" value={partner.id} />
+                      <button type="submit" className="rounded bg-gray-900 px-2 py-1 text-xs text-white">
+                        Mark paid
+                      </button>
+                    </form>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!referralCommissions?.length && (
+          <p className="mt-2 text-sm text-gray-500">
+            No referral commission yet — this fills in when someone signs up through this partner&apos;s
+            link and pays.
+          </p>
         )}
       </section>
 

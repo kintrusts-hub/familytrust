@@ -9,6 +9,7 @@ import {
   effectiveTierMidYear,
   generateReferenceCode,
   generateRedemptionCode,
+  generateReferralCode,
   lockedInTierEnteringYear,
   unitsPurchasedInYear,
   type PartnerTier,
@@ -33,6 +34,7 @@ export async function createChannelPartner(_prevState: ActionState, formData: Fo
     contact_phone: String(formData.get("contact_phone") || "").trim() || null,
     primary_state: String(formData.get("primary_state") || "").trim() || null,
     primary_city: String(formData.get("primary_city") || "").trim() || null,
+    referral_code: generateReferralCode(),
   });
   if (error) return { success: false, error: error.message };
 
@@ -260,4 +262,48 @@ export async function inviteCustomer(_prevState: ActionState, formData: FormData
 
   revalidatePath(`/admin/channel-partners/${partnerId}`);
   return { success: true };
+}
+
+export async function setReferralCommissionPercent(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const admin = createServiceRoleClient();
+  const partnerId = String(formData.get("partner_id"));
+  const percent = Number(formData.get("referral_commission_percent"));
+  if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+    throw new Error("Referral commission percent must be between 0 and 100");
+  }
+
+  const { error } = await admin
+    .from("channel_partners")
+    .update({ referral_commission_percent: percent })
+    .eq("id", partnerId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath(`/admin/channel-partners/${partnerId}`);
+}
+
+// The one manual, recurring task this ledger requires — same
+// "admin has matched an off-platform payout by hand" pattern as
+// markCommissionPaid in admin/directors/actions.ts.
+export async function markReferralCommissionPaid(formData: FormData): Promise<void> {
+  const { user } = await requireAdmin();
+  const admin = createServiceRoleClient();
+  const commissionId = String(formData.get("commission_id"));
+  const partnerId = String(formData.get("partner_id"));
+
+  const { data: commission, error: commissionError } = await admin
+    .from("channel_partner_referral_commissions")
+    .select("status")
+    .eq("id", commissionId)
+    .single();
+  if (commissionError || !commission) throw new Error(commissionError?.message ?? "Commission not found");
+  if (commission.status !== "unpaid") throw new Error("Commission is not unpaid");
+
+  const { error } = await admin
+    .from("channel_partner_referral_commissions")
+    .update({ status: "paid", paid_by: user.id, paid_at: new Date().toISOString() })
+    .eq("id", commissionId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath(`/admin/channel-partners/${partnerId}`);
 }

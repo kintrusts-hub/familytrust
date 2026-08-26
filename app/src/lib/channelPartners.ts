@@ -118,6 +118,12 @@ export function generateRedemptionCode(): string {
   return `KT-${randomCode(10)}`;
 }
 
+// Ends up in a public, shareable link (kintrusts.com/sign-up?ref=CODE), so
+// same unambiguous-alphabet reasoning applies.
+export function generateReferralCode(): string {
+  return randomCode(8);
+}
+
 // The redemption lookup for api/stripe/checkout's credit-skips-Stripe branch
 // (§9.3 flow 3) — an unredeemed credit invited to this exact email, for this
 // exact bundle type. Email match is case-insensitive since invite composers

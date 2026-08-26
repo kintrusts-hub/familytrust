@@ -5,7 +5,7 @@ import Link from "next/link";
 import { signUpWithPassword, type AuthFormState } from "@/lib/auth-actions";
 import { Turnstile, type TurnstileStatus } from "@/components/turnstile";
 
-export function SignUpForm() {
+export function SignUpForm({ referralCode }: { referralCode?: string }) {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(
     signUpWithPassword,
     undefined
@@ -24,6 +24,7 @@ export function SignUpForm() {
         <p className="rounded bg-green-50 p-3 text-sm text-green-800">{state.message}</p>
       ) : (
         <form action={action} className="space-y-3">
+          {referralCode && <input type="hidden" name="referral_code" value={referralCode} />}
           <input
             type="email"
             name="email"

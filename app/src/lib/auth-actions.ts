@@ -17,6 +17,7 @@ export async function signUpWithPassword(
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
   const confirm = String(formData.get("confirm") || "");
+  const referralCode = String(formData.get("referral_code") || "").trim();
   // Populated by the Turnstile widget (components/turnstile.tsx) — Supabase's
   // Attack Protection enforces this on the signup grant too, not just sign-in
   // (confirmed by probing /auth/v1/signup directly: it 400s with
@@ -30,7 +31,11 @@ export async function signUpWithPassword(
   if (password !== confirm) return { error: "Passwords do not match." };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { captchaToken } });
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { referral_code: referralCode || undefined }, captchaToken },
+  });
   if (error) {
     if (error.message.toLowerCase().includes("captcha")) {
       return { error: "Verification expired — refresh the page and try again." };

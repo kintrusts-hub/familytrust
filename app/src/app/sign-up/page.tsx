@@ -9,7 +9,11 @@ import { SignUpForm } from "./sign-up-form";
 // happened." Sending a live session straight to its role home sidesteps
 // that confusing case (same fix applied to partner-app after hitting this
 // exact scenario testing the Channel Partner Program's signup).
-export default async function SignUpPage() {
+export default async function SignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ref?: string }>;
+}) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -17,5 +21,6 @@ export default async function SignUpPage() {
 
   if (user) await redirectToRoleHome(supabase, user.id);
 
-  return <SignUpForm />;
+  const { ref } = await searchParams;
+  return <SignUpForm referralCode={ref} />;
 }
