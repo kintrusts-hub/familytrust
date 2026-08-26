@@ -3,6 +3,14 @@ import type { createServiceRoleClient } from "@/lib/supabase/server";
 
 type ServiceClient = ReturnType<typeof createServiceRoleClient>;
 
+// The actual incentive for a customer to buy through a partner's link
+// instead of going direct — without this, referral links only benefited the
+// partner, not the customer. Applied in api/stripe/checkout/route.ts before
+// the order/Stripe session is created, so it flows through to everything
+// downstream (order.amount_cents, and therefore the referral commission
+// computed on that same discounted amount) with no separate logic needed.
+export const REFERRAL_CUSTOMER_DISCOUNT_PERCENT = 10;
+
 // Fires once per real, paid order (see api/stripe/webhook/route.ts's
 // checkout.session.completed handler) — the only place a non-$0,
 // non-credit-redemption order actually becomes 'paid'. No-ops for the

@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { BUNDLE_PRICE_CENTS, BUNDLE_COUPLE_PRICE_CENTS } from "@/lib/stripe";
 import { findPartnerPlanId } from "@/lib/householdPricing";
 import { getAvailableStates } from "@/lib/availableStates";
+import { REFERRAL_CUSTOMER_DISCOUNT_PERCENT } from "@/lib/referralCommissions";
 
 const formatPrice = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "usd" }).format(cents / 100);
@@ -71,10 +72,11 @@ export default async function DashboardPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("first_name, support_code")
+    .select("first_name, support_code, referred_by_channel_partner_id")
     .eq("id", user.id)
     .single();
   const firstName = profile?.first_name ?? "";
+  const isReferred = Boolean(profile?.referred_by_channel_partner_id);
 
   const { data: plans } = await supabase
     .from("plans")
@@ -308,10 +310,16 @@ export default async function DashboardPage() {
           ) : (
             (() => {
               const isCouple = Boolean(partnerPlanIds.get(plan.id)) || plan.trust_structure === "joint";
-              const cents = isCouple
+              const baseCents = isCouple
                 ? BUNDLE_COUPLE_PRICE_CENTS[plan.plan_type]
                 : BUNDLE_PRICE_CENTS[plan.plan_type];
-              if (!cents) return null;
+              if (!baseCents) return null;
+              // Mirrors api/stripe/checkout/route.ts's own discount
+              // calculation exactly, so this button never shows a price
+              // different from what Stripe actually charges.
+              const cents = isReferred
+                ? Math.round(baseCents * (1 - REFERRAL_CUSTOMER_DISCOUNT_PERCENT / 100))
+                : baseCents;
               const label = isCouple
                 ? `Unlock final documents for both of you — ${formatPrice(cents)}`
                 : `Unlock final documents — ${formatPrice(cents)}`;

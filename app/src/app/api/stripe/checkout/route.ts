@@ -6,6 +6,7 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { findRedeemablePartnerCredit } from "@/lib/channelPartners";
 import { finalizePlan } from "@/lib/finalizePlan";
 import { recordDirectorCommission } from "@/lib/directorCommissions";
+import { REFERRAL_CUSTOMER_DISCOUNT_PERCENT } from "@/lib/referralCommissions";
 
 const BUNDLE_LABELS: Record<string, string> = {
   wills_bundle: "Wills bundle — final documents",
@@ -89,12 +90,28 @@ export async function POST(request: Request) {
 
   const partnerPlanId = await findPartnerPlanId(supabase, plan);
   const isJointTrust = plan.trust_structure === "joint";
-  const amountCents = partnerPlanId || isJointTrust
+  const baseAmountCents = partnerPlanId || isJointTrust
     ? BUNDLE_COUPLE_PRICE_CENTS[plan.plan_type]
     : BUNDLE_PRICE_CENTS[plan.plan_type];
-  if (!amountCents) {
+  if (!baseAmountCents) {
     return NextResponse.json({ error: `No price configured for ${plan.plan_type}` }, { status: 400 });
   }
+
+  // A referred customer (profiles.referred_by_channel_partner_id, set once
+  // at signup via ?ref=CODE) gets a discount off whatever price would
+  // otherwise apply — the actual incentive to buy through a partner instead
+  // of going direct. The referring partner's own commission (recorded from
+  // the webhook once this order is paid) is computed off this same
+  // discounted amount, not the original price.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("referred_by_channel_partner_id")
+    .eq("id", user.id)
+    .single();
+  const isReferred = Boolean(profile?.referred_by_channel_partner_id);
+  const amountCents = isReferred
+    ? Math.round(baseAmountCents * (1 - REFERRAL_CUSTOMER_DISCOUNT_PERCENT / 100))
+    : baseAmountCents;
 
   const { data: order, error } = await supabase
     .from("orders")
@@ -115,6 +132,7 @@ export async function POST(request: Request) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const cancelPath = BUNDLE_CANCEL_PATHS[plan.plan_type] ?? "/dashboard";
   const labels = partnerPlanId || isJointTrust ? BUNDLE_COUPLE_LABELS : BUNDLE_LABELS;
+  const baseLabel = labels[plan.plan_type] ?? "Final documents";
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     customer_email: user.email,
@@ -123,7 +141,11 @@ export async function POST(request: Request) {
         price_data: {
           currency: "usd",
           unit_amount: amountCents,
-          product_data: { name: labels[plan.plan_type] ?? "Final documents" },
+          product_data: {
+            name: isReferred
+              ? `${baseLabel} (${REFERRAL_CUSTOMER_DISCOUNT_PERCENT}% partner discount applied)`
+              : baseLabel,
+          },
         },
         quantity: 1,
       },
