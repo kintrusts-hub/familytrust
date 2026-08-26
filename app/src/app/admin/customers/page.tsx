@@ -28,7 +28,7 @@ export default async function CustomersPage({
 
   const [{ data: userList }, { data: profiles }, { data: plans }, { data: orders }] = await Promise.all([
     admin.auth.admin.listUsers({ perPage: 1000 }),
-    admin.from("profiles").select("id, first_name, last_name, role"),
+    admin.from("profiles").select("id, first_name, last_name, role, support_code"),
     admin.from("plans").select("id, user_id, plan_type, status"),
     admin.from("orders").select("id, user_id, status, amount_cents"),
   ]);
@@ -55,6 +55,7 @@ export default async function CustomersPage({
         email: u.email ?? "—",
         name: [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || "—",
         role: profile?.role ?? "customer",
+        supportCode: profile?.support_code ?? "",
         createdAt: u.created_at,
         planCount: userPlans.length,
         finalizedCount: userPlans.filter((p) => p.status === "finalized").length,
@@ -66,7 +67,12 @@ export default async function CustomersPage({
   if (params.role) rows = rows.filter((r) => r.role === params.role);
   if (params.search) {
     const q = params.search.toLowerCase();
-    rows = rows.filter((r) => r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q));
+    rows = rows.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        r.email.toLowerCase().includes(q) ||
+        r.supportCode.toLowerCase() === q
+    );
   }
 
   const totalCount = rows.length;
@@ -85,7 +91,7 @@ export default async function CustomersPage({
             type="text"
             name="search"
             defaultValue={params.search ?? ""}
-            placeholder="Name or email"
+            placeholder="Name, email, or account ID"
             className="mt-1 block rounded border px-2 py-1.5"
           />
         </label>

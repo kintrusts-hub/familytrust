@@ -82,6 +82,9 @@ export default async function DashboardPage({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold">{partner?.business_name}</h1>
+          {partner?.referral_code && (
+            <p className="text-muted text-xs">Your Partner Code: {partner.referral_code}</p>
+          )}
           {isPending && (
             <p className="text-sm text-amber-700">
               Your account is pending approval — you&apos;ll be notified once it&apos;s active.

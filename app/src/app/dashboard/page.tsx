@@ -71,7 +71,7 @@ export default async function DashboardPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("first_name")
+    .select("first_name, support_code")
     .eq("id", user.id)
     .single();
   const firstName = profile?.first_name ?? "";
@@ -177,6 +177,9 @@ export default async function DashboardPage() {
           Welcome{firstName ? `, ${firstName}` : ""}
         </h1>
         <p className="text-muted break-words text-sm">{user.email}</p>
+        {profile?.support_code && (
+          <p className="text-muted text-xs">Account ID: {profile.support_code}</p>
+        )}
       </div>
 
       {!hasWillsPlan && (

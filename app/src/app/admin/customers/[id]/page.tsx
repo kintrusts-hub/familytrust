@@ -11,7 +11,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
 
   const [{ data: user }, { data: profile }, { data: plans }, { data: orders }] = await Promise.all([
     admin.auth.admin.getUserById(id),
-    admin.from("profiles").select("first_name, last_name, role").eq("id", id).maybeSingle(),
+    admin.from("profiles").select("first_name, last_name, role, support_code").eq("id", id).maybeSingle(),
     admin
       .from("plans")
       .select("id, plan_type, state_of_execution, status, created_at")
@@ -47,6 +47,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
         <p className="text-sm text-gray-500">
           {user.user.email} · {profile?.role ?? "customer"} · joined{" "}
           {new Date(user.user.created_at).toLocaleDateString()}
+          {profile?.support_code && ` · Account ID: ${profile.support_code}`}
         </p>
       </div>
 

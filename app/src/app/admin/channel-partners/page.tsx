@@ -15,7 +15,7 @@ const PARTNER_STATUSES = ["pending", "active", "suspended", "rejected"];
 export default async function ChannelPartnersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tier?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ search?: string; tier?: string; status?: string; page?: string }>;
 }) {
   await requireAdmin();
   const admin = createServiceRoleClient();
@@ -25,7 +25,7 @@ export default async function ChannelPartnersPage({
   const [{ data: partners }, { data: credits }, { data: purchases }] = await Promise.all([
     admin
       .from("channel_partners")
-      .select("id, business_name, current_tier, status, primary_state, primary_city, created_at"),
+      .select("id, business_name, current_tier, status, primary_state, primary_city, referral_code, created_at"),
     admin.from("partner_credits").select("channel_partner_id, status"),
     admin.from("partner_credit_purchases").select("channel_partner_id, status"),
   ]);
@@ -55,10 +55,16 @@ export default async function ChannelPartnersPage({
 
   if (params.tier) rows = rows.filter((r) => r.current_tier === params.tier);
   if (params.status) rows = rows.filter((r) => r.status === params.status);
+  if (params.search) {
+    const q = params.search.toLowerCase();
+    rows = rows.filter(
+      (r) => r.business_name.toLowerCase().includes(q) || r.referral_code.toLowerCase() === q
+    );
+  }
 
   const totalCount = rows.length;
   const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const hasFilters = params.tier || params.status;
+  const hasFilters = params.search || params.tier || params.status;
 
   return (
     <main className="p-8">
@@ -70,6 +76,16 @@ export default async function ChannelPartnersPage({
       </p>
 
       <form className="mb-4 flex flex-wrap items-end gap-3 text-sm">
+        <label className="block">
+          Search
+          <input
+            type="text"
+            name="search"
+            defaultValue={params.search ?? ""}
+            placeholder="Business name or partner code"
+            className="mt-1 block rounded border px-2 py-1.5"
+          />
+        </label>
         <label className="block">
           Tier
           <select name="tier" defaultValue={params.tier ?? ""} className="mt-1 block rounded border px-2 py-1.5">
