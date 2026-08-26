@@ -5,25 +5,27 @@ import { BUNDLE_PRICE_CENTS } from "@/lib/stripe";
 
 type ServiceClient = ReturnType<typeof createServiceRoleClient>;
 
-export type PartnerTier = "bronze" | "silver" | "gold" | "platinum";
+// Platinum (40% off) removed — nobody had reached it yet, and stacked with
+// a director's override commission on top, margin at that discount got too
+// thin once referred customers also started getting their own 10% off
+// (lib/referralCommissions.ts). Gold (51+ units/year) is now the top tier.
+export type PartnerTier = "bronze" | "silver" | "gold";
 
 // §9 decision log — annual re-qualification thresholds (units purchased
 // within the calendar year) and their discount off retail. Order matters:
 // index is used to compare tiers (higher index = higher tier).
-export const TIER_ORDER: PartnerTier[] = ["bronze", "silver", "gold", "platinum"];
+export const TIER_ORDER: PartnerTier[] = ["bronze", "silver", "gold"];
 
 const TIER_THRESHOLDS: Record<PartnerTier, number> = {
   bronze: 1,
   silver: 26,
   gold: 51,
-  platinum: 101,
 };
 
 export const TIER_DISCOUNT_PERCENT: Record<PartnerTier, number> = {
   bronze: 10,
   silver: 20,
   gold: 30,
-  platinum: 40,
 };
 
 // A brand-new partner (0 units, no prior year) starts at Bronze — see §9

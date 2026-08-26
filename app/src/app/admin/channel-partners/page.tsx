@@ -6,7 +6,7 @@ import { Pagination, PAGE_SIZE } from "../pagination";
 import { TierBadge } from "./tier-badge";
 import { NewPartnerForm } from "./new-partner-form";
 
-const TIERS = ["bronze", "silver", "gold", "platinum"];
+const TIERS = ["bronze", "silver", "gold"];
 const PARTNER_STATUSES = ["pending", "active", "suspended", "rejected"];
 
 // Aggregate credit stats are computed in-memory (same "hundreds of rows"

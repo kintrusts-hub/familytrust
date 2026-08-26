@@ -8,7 +8,6 @@ const TIER_STYLES: Record<PartnerTier, string> = {
   bronze: "bg-orange-100 text-orange-800",
   silver: "bg-gray-200 text-gray-700",
   gold: "bg-yellow-100 text-yellow-800",
-  platinum: "bg-indigo-100 text-indigo-800",
 };
 
 export function TierBadge({ tier }: { tier: string }) {

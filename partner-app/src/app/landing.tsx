@@ -9,8 +9,7 @@ const formatPrice = (cents: number) =>
 const TIERS: { tier: PartnerTier; range: string }[] = [
   { tier: "bronze", range: "1–25 units/year" },
   { tier: "silver", range: "26–50 units/year" },
-  { tier: "gold", range: "51–100 units/year" },
-  { tier: "platinum", range: "101+ units/year" },
+  { tier: "gold", range: "51+ units/year" },
 ];
 
 const STEPS = [

@@ -10,13 +10,13 @@ import { randomBytes } from "crypto";
 // partner's current_tier (already computed and stored) to price a new
 // purchase request at it.
 
-export type PartnerTier = "bronze" | "silver" | "gold" | "platinum";
+// Platinum removed — see ../app/src/lib/channelPartners.ts.
+export type PartnerTier = "bronze" | "silver" | "gold";
 
 export const TIER_DISCOUNT_PERCENT: Record<PartnerTier, number> = {
   bronze: 10,
   silver: 20,
   gold: 30,
-  platinum: 40,
 };
 
 // Same retail prices as ../app/src/lib/stripe.ts (WILLS_REQUIREMENTS.md §13 /
