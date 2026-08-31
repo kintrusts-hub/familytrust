@@ -171,3 +171,85 @@ export async function retireRule(formData: FormData): Promise<void> {
 
   revalidatePath("/admin", "layout");
 }
+
+// (document_type -> state codes) pulled out of AI-assisted research and held
+// back from bulk-approve because each needs an actual legal judgment call,
+// not just a source-URL check: LA's civil-law formalities differ structurally
+// from the other 50 states across three document types; MA/NY have no
+// living-will statute at all (placeholder content pending a policy decision);
+// DE/UT advance-directive statutes were rewritten within the last ~18 months
+// and the research flagged its own citations as low-confidence; the rest are
+// narrower field-level uncertainties (an unconfirmed form-mandate reading, a
+// witness/notary rule the research couldn't verify against primary text).
+// Exported so the state page can label these rows instead of just silently
+// skipping them.
+export const BULK_APPROVE_SKIP: Record<string, string[]> = {
+  last_will: ["LA"],
+  pour_over_will: ["LA"],
+  rlt: ["LA", "NY", "RI", "OK"],
+  advance_directive: ["MA", "NY", "DE", "UT", "AL", "DC", "NM", "IA", "ID", "NE", "NH", "RI"],
+  durable_poa: ["TN"],
+  healthcare_poa: ["LA"],
+};
+
+export function isBulkApproveEligible(documentType: string, stateCode: string): boolean {
+  return !(BULK_APPROVE_SKIP[documentType] ?? []).includes(stateCode);
+}
+
+type BulkRow = {
+  id: string;
+  document_type: string;
+  jurisdiction_id: string;
+  jurisdictions: { state_code: string } | null;
+};
+
+// Same admin-source-verification path as adminApproveRule (same trigger,
+// same rule_source_url requirement, same approved_via label), just applied
+// to every eligible draft row at once instead of one at a time — clicking
+// through hundreds of individual rows in the table above doesn't scale.
+// Scoped to one state when state_code is present (the per-state page's
+// button), otherwise applies everywhere (the index page's button). Rows
+// listed in BULK_APPROVE_SKIP are never touched by this action, regardless
+// of scope — those still require the per-row "Approve (admin, via source)"
+// button above, a deliberate manual act.
+export async function bulkApproveSafeDrafts(formData: FormData): Promise<void> {
+  const { user, isAdmin, supabase } = await requireAdminOrAttorney();
+  if (!isAdmin) throw new Error("Only an admin can bulk-approve.");
+
+  const stateCode = String(formData.get("state_code") || "").trim().toUpperCase();
+
+  const { data, error } = await supabase
+    .from("document_type_rules")
+    .select("id, document_type, jurisdiction_id, jurisdictions(state_code)")
+    .eq("status", "draft")
+    .not("rule_source_url", "is", null);
+  if (error) throw new Error(error.message);
+
+  const rows = (data ?? []) as unknown as BulkRow[];
+  const eligible = rows.filter((row) => {
+    const code = row.jurisdictions?.state_code;
+    if (!code) return false;
+    if (stateCode && code !== stateCode) return false;
+    return isBulkApproveEligible(row.document_type, code);
+  });
+
+  for (const row of eligible) {
+    await retirePreviousApproval(supabase, row.jurisdiction_id, row.document_type);
+  }
+
+  const ids = eligible.map((row) => row.id);
+  if (ids.length) {
+    const { error: updateError } = await supabase
+      .from("document_type_rules")
+      .update({
+        status: "approved",
+        certification_id: null,
+        reviewed_by: user.email ?? user.id,
+        reviewed_at: new Date().toISOString(),
+      })
+      .in("id", ids);
+    if (updateError) throw new Error(updateError.message);
+  }
+
+  revalidatePath("/admin", "layout");
+}

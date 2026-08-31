@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireAdminOrAttorney } from "@/lib/dal";
 import { US_STATES } from "@/lib/usStates";
 import { RULESET_DOCUMENT_TYPES } from "@/lib/documentTypeLabels";
-import { approveRule, adminApproveRule, retireRule } from "../actions";
+import { approveRule, adminApproveRule, retireRule, bulkApproveSafeDrafts, isBulkApproveEligible } from "../actions";
 import { CreateRuleForm } from "../rule-form";
 import { ResearchNotesForm } from "./notes-form";
 import { CertificationForm } from "./certification-form";
@@ -118,8 +118,20 @@ export default async function StateLegalRulesPage({
 
       <CreateRuleForm stateCode={stateCode} />
 
+      {isAdmin && (
+        <form action={bulkApproveSafeDrafts} className="flex items-center gap-3">
+          <input type="hidden" name="state_code" value={stateCode} />
+          <button type="submit" className="rounded bg-blue-700 px-3 py-2 text-sm text-white">
+            Approve all safe drafts for {stateName}
+          </button>
+          <span className="text-xs text-gray-500">
+            Skips any row flagged &quot;needs manual review&quot; below.
+          </span>
+        </form>
+      )}
+
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[1100px] text-sm">
           <thead>
             <tr className="border-b text-left">
               <th className="py-2 pr-3">Document type</th>
@@ -159,6 +171,11 @@ export default async function StateLegalRulesPage({
                   >
                     {rule.status}
                   </span>
+                  {rule.status === "draft" && !isBulkApproveEligible(rule.document_type, stateCode) && (
+                    <span className="mt-1 block text-[10px] text-amber-700">
+                      needs manual review (excluded from bulk-approve)
+                    </span>
+                  )}
                 </td>
                 <td className="py-2 pr-3 text-xs">
                   {rule.reviewed_by ? (

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdminOrAttorney } from "@/lib/dal";
 import { US_STATES } from "@/lib/usStates";
 import { inviteAttorney } from "@/lib/invite-actions";
+import { bulkApproveSafeDrafts } from "./actions";
 
 // Directory of all 51 jurisdictions — each links to /admin/legal-rules/[state]
 // for that state's structured rules + research notes. Was previously one
@@ -49,6 +50,24 @@ export default async function LegalRulesIndexPage() {
           rules and notes.
         </p>
       </div>
+
+      {isAdmin && (
+        <div className="rounded border p-4">
+          <h2 className="mb-1 font-medium">Bulk-approve safe drafts</h2>
+          <p className="mb-3 text-sm text-gray-500">
+            Admin-approves every draft rule that has a source URL, across every state and document
+            type, in one action — same admin-source-verification path as the per-row &quot;Approve
+            (admin, via source)&quot; button. A fixed list of rules that need an actual attorney
+            judgment call (not just a URL check) is always skipped, no matter how this is run — those
+            still require the per-row button on a state&apos;s page.
+          </p>
+          <form action={bulkApproveSafeDrafts}>
+            <button type="submit" className="rounded bg-blue-700 px-3 py-2 text-sm text-white">
+              Approve all safe drafts (every state)
+            </button>
+          </form>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
         {visibleStates.map((s) => {
