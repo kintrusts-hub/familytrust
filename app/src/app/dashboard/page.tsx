@@ -306,6 +306,14 @@ export default async function DashboardPage() {
           {plan.status === "finalized" ? (
             <p className="text-muted mt-4 text-sm">
               Paid — final, watermark-free documents are ready to download above.
+              {plan.plan_type === "trusts_bundle" && (
+                <>
+                  {" "}
+                  <a href={`/dashboard/funding-checklist?plan=${plan.id}`} className="underline">
+                    See what to do next →
+                  </a>
+                </>
+              )}
             </p>
           ) : (
             (() => {
