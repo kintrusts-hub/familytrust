@@ -61,6 +61,15 @@ export function KiraChat() {
     return null;
   }
 
+  function startNewChat() {
+    const id = crypto.randomUUID();
+    sessionIdRef.current = id;
+    if (typeof window !== "undefined") window.sessionStorage.setItem("kira_session_id", id);
+    setMessages([GREETING]);
+    setError(null);
+    setInput("");
+  }
+
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault();
     const text = input.trim();
@@ -83,8 +92,12 @@ export function KiraChat() {
         throw new Error(data.error ?? "Something went wrong.");
       }
       setMessages([...nextMessages, { role: "assistant", content: data.reply }]);
-    } catch {
-      setError("Kira couldn't respond just now — try again, or reach us at support@kintrusts.com.");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message !== "Something went wrong."
+          ? err.message
+          : "Kira couldn't respond just now — try again, or reach us at support@kintrusts.com."
+      );
     } finally {
       setSending(false);
     }
@@ -107,9 +120,16 @@ export function KiraChat() {
             </div>
             <button
               type="button"
+              onClick={startNewChat}
+              className="text-muted ml-auto text-xs whitespace-nowrap hover:underline"
+            >
+              New chat
+            </button>
+            <button
+              type="button"
               onClick={() => setOpen(false)}
               aria-label="Close chat"
-              className="text-muted ml-auto text-lg leading-none hover:opacity-70"
+              className="text-muted text-lg leading-none hover:opacity-70"
             >
               ×
             </button>
