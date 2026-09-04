@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { KiraChat } from "@/components/kira-chat";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -46,6 +47,7 @@ export default function RootLayout({
             <div className="flex flex-1 flex-col">{children}</div>
             <Footer />
           </div>
+          <KiraChat />
         </ThemeProvider>
       </body>
     </html>
