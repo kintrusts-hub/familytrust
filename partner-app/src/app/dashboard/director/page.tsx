@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { verifyPartnerSession } from "@/lib/dal";
 import { StatusBadge } from "@/components/status-badge";
-import { TierBadge } from "@/components/tier-badge";
 import { DashboardNav } from "../dashboard-nav";
 import { Pagination, PAGE_SIZE } from "../pagination";
 import { InviteTeamPartnerForm } from "./invite-team-partner-form";
@@ -17,8 +16,7 @@ const formatCurrency = (cents: number) =>
   (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 
 // Read-only — marking a payout paid stays an admin-only action
-// (app/src/app/admin/directors/actions.ts's markCommissionPaid), same as
-// confirmPurchase never being partner-writable.
+// (app/src/app/admin/directors/actions.ts's markCommissionPaid).
 export default async function DirectorDashboardPage({
   searchParams,
 }: {
@@ -31,25 +29,35 @@ export default async function DirectorDashboardPage({
   const partnersPage = Math.max(1, Number(params.partners_page) || 1);
   const commissionPage = Math.max(1, Number(params.commission_page) || 1);
 
-  const [{ data: director }, { data: allPartners }, { data: allPayouts }] = await Promise.all([
-    supabase
-      .from("directors")
-      .select("business_name, override_commission_percent, status")
-      .eq("id", directorId)
-      .single(),
-    supabase
-      .from("channel_partners")
-      .select("id, business_name, current_tier, status")
-      .eq("director_id", directorId),
-    supabase
-      .from("director_commission_payouts")
-      .select("channel_partner_id, bundle_type, commission_cents, status, created_at, paid_at")
-      .eq("director_id", directorId)
-      .order("created_at", { ascending: false }),
-  ]);
+  const [{ data: director }, { data: allPartners }, { data: allPayouts }, { data: childDirectors }] =
+    await Promise.all([
+      supabase
+        .from("directors")
+        .select("business_name, override_commission_percent, status")
+        .eq("id", directorId)
+        .single(),
+      supabase
+        .from("channel_partners")
+        .select("id, business_name, status")
+        .eq("director_id", directorId),
+      supabase
+        .from("director_commission_payouts")
+        .select("channel_partner_id, bundle_type, commission_cents, status, created_at, paid_at")
+        .eq("director_id", directorId)
+        .order("created_at", { ascending: false }),
+      // Present only for a Program Lead — a Team Lead has none. Visibility
+      // comes from the "directors can view child directors" RLS policy
+      // (0034_partner_program_flat_referral_and_hierarchy.sql).
+      supabase
+        .from("directors")
+        .select("id, business_name, override_commission_percent, status")
+        .eq("parent_director_id", directorId),
+    ]);
 
   const partners = allPartners ?? [];
   const payouts = allPayouts ?? [];
+  const networkTeamLeads = childDirectors ?? [];
+  const isProgramLead = networkTeamLeads.length > 0;
   const partnerNameById = new Map(partners.map((p) => [p.id, p.business_name]));
   const unpaidTotalCents = payouts.filter((p) => p.status === "unpaid").reduce((sum, p) => sum + p.commission_cents, 0);
 
@@ -62,7 +70,9 @@ export default async function DirectorDashboardPage({
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold">{director?.business_name} — Director</h1>
+          <h1 className="text-xl font-semibold">
+            {director?.business_name} — {isProgramLead ? "Program Lead" : "Team Lead"}
+          </h1>
           <p className="text-muted text-sm">Override commission: {director?.override_commission_percent}%</p>
         </div>
         {director?.status === "suspended" && <StatusBadge status="suspended" />}
@@ -73,11 +83,43 @@ export default async function DirectorDashboardPage({
           <p className="text-muted text-xs">Partners you oversee</p>
           <p className="text-lg font-semibold">{partners.length}</p>
         </div>
+        {isProgramLead && (
+          <div className="module-panel p-3">
+            <p className="text-muted text-xs">Team Leads in your network</p>
+            <p className="text-lg font-semibold">{networkTeamLeads.length}</p>
+          </div>
+        )}
         <div className="module-panel p-3">
           <p className="text-muted text-xs">Unpaid commission</p>
           <p className="text-lg font-semibold">{formatCurrency(unpaidTotalCents)}</p>
         </div>
       </div>
+
+      {isProgramLead && (
+        <section>
+          <h2 className="mb-2 text-sm font-medium">Team Leads in your network</h2>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
+                <th className="py-2">Business</th>
+                <th className="py-2">Override %</th>
+                <th className="py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {networkTeamLeads.map((d) => (
+                <tr key={d.id} className="border-b" style={{ borderColor: "var(--color-border)" }}>
+                  <td className="py-2">{d.business_name}</td>
+                  <td className="py-2">{d.override_commission_percent}%</td>
+                  <td className="py-2">
+                    <StatusBadge status={d.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <InviteTeamPartnerForm />
 
@@ -87,7 +129,6 @@ export default async function DirectorDashboardPage({
           <thead>
             <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
               <th className="py-2">Business</th>
-              <th className="py-2">Tier</th>
               <th className="py-2">Status</th>
               <th className="py-2"></th>
             </tr>
@@ -96,9 +137,6 @@ export default async function DirectorDashboardPage({
             {partnerRows.map((p) => (
               <tr key={p.id} className="border-b" style={{ borderColor: "var(--color-border)" }}>
                 <td className="py-2">{p.business_name}</td>
-                <td className="py-2">
-                  <TierBadge tier={p.current_tier} />
-                </td>
                 <td className="py-2">
                   <StatusBadge status={p.status} />
                 </td>
@@ -157,7 +195,8 @@ export default async function DirectorDashboardPage({
         </table>
         {!payouts.length && (
           <p className="text-muted mt-2 text-sm">
-            No commission yet — this fills in as your partners&apos; customers redeem credits.
+            No commission yet — this fills in as your {isProgramLead ? "network's" : "team's"} referred
+            customers pay.
           </p>
         )}
         <Pagination

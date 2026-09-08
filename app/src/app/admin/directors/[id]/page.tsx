@@ -9,6 +9,7 @@ import {
   setOverrideCommissionPercent,
   assignPartnerToDirector,
   unassignPartnerFromDirector,
+  assignParentDirector,
   markCommissionPaid,
 } from "../actions";
 
@@ -22,26 +23,34 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
   const admin = createServiceRoleClient();
   const { id } = await params;
 
-  const [{ data: director }, { data: assignedPartners }, { data: unassignedPartners }, { data: payouts }] =
-    await Promise.all([
-      admin
-        .from("directors")
-        .select("id, business_name, contact_name, contact_phone, override_commission_percent, status")
-        .eq("id", id)
-        .maybeSingle(),
-      admin
-        .from("channel_partners")
-        .select("id, business_name, current_tier, status")
-        .eq("director_id", id),
-      admin.from("channel_partners").select("id, business_name").is("director_id", null),
-      admin
-        .from("director_commission_payouts")
-        .select(
-          "id, channel_partner_id, bundle_type, base_cents, commission_percent_at_payout, commission_cents, status, created_at, paid_at"
-        )
-        .eq("director_id", id)
-        .order("created_at", { ascending: false }),
-    ]);
+  const [
+    { data: director },
+    { data: assignedPartners },
+    { data: unassignedPartners },
+    { data: payouts },
+    { data: childDirectors },
+    { data: eligibleParents },
+  ] = await Promise.all([
+    admin
+      .from("directors")
+      .select("id, business_name, contact_name, contact_phone, override_commission_percent, status, parent_director_id")
+      .eq("id", id)
+      .maybeSingle(),
+    admin.from("channel_partners").select("id, business_name, status").eq("director_id", id),
+    admin.from("channel_partners").select("id, business_name").is("director_id", null),
+    admin
+      .from("director_commission_payouts")
+      .select(
+        "id, channel_partner_id, bundle_type, base_cents, commission_percent_at_payout, commission_cents, status, created_at, paid_at"
+      )
+      .eq("director_id", id)
+      .order("created_at", { ascending: false }),
+    admin.from("directors").select("id, business_name, override_commission_percent, status").eq("parent_director_id", id),
+    // A director can only become someone's parent (a Program Lead) if they
+    // don't already have a parent themselves — one level of hierarchy only,
+    // enforced again server-side in assignParentDirector.
+    admin.from("directors").select("id, business_name").is("parent_director_id", null).neq("id", id),
+  ]);
 
   if (!director) notFound();
 
@@ -49,12 +58,16 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
   const unpaidTotalCents = (payouts ?? [])
     .filter((p) => p.status === "unpaid")
     .reduce((sum, p) => sum + p.commission_cents, 0);
+  const isProgramLead = (childDirectors ?? []).length > 0;
+  const label = isProgramLead ? "Program Lead" : "Team Lead";
 
   return (
     <main className="p-8">
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="text-xl font-semibold">{director.business_name}</h1>
+          <h1 className="text-xl font-semibold">
+            {director.business_name} — {label}
+          </h1>
           <p className="text-sm text-gray-500">
             {director.contact_name}
             {director.contact_name && director.contact_phone && " · "}
@@ -103,13 +116,85 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
         </div>
       </div>
 
+      <section className="mb-8 max-w-md">
+        <h2 className="mb-2 text-sm font-medium">Reports to</h2>
+        {director.parent_director_id ? (
+          <div className="module-panel flex items-center justify-between p-3 text-sm">
+            <span>This Team Lead reports to a Program Lead.</span>
+            <form action={assignParentDirector}>
+              <input type="hidden" name="director_id" value={director.id} />
+              <input type="hidden" name="parent_director_id" value="" />
+              <button type="submit" className="text-xs text-gray-500 underline">
+                Remove
+              </button>
+            </form>
+          </div>
+        ) : isProgramLead ? (
+          <p className="text-sm text-gray-500">
+            This director is a Program Lead (has Team Leads reporting to them) — a Program Lead can&apos;t
+            also report to someone else.
+          </p>
+        ) : !eligibleParents?.length ? (
+          <p className="text-sm text-gray-500">No eligible Program Lead to assign yet.</p>
+        ) : (
+          <form action={assignParentDirector} className="flex items-end gap-2">
+            <input type="hidden" name="director_id" value={director.id} />
+            <label className="block text-sm">
+              Assign under a Program Lead
+              <select name="parent_director_id" required className="field-input mt-1 block" defaultValue="">
+                <option value="" disabled>
+                  Choose a director…
+                </option>
+                {eligibleParents.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.business_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className="rounded bg-gray-900 px-3 py-1.5 text-sm text-white">
+              Assign
+            </button>
+          </form>
+        )}
+      </section>
+
+      {isProgramLead && (
+        <section className="mb-8">
+          <h2 className="mb-2 text-sm font-medium">Team Leads reporting to you</h2>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left">
+                <th className="py-2">Business</th>
+                <th className="py-2">Override %</th>
+                <th className="py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(childDirectors ?? []).map((c) => (
+                <tr key={c.id} className="border-b">
+                  <td className="py-2">
+                    <Link href={`/admin/directors/${c.id}`} className="underline">
+                      {c.business_name}
+                    </Link>
+                  </td>
+                  <td className="py-2">{c.override_commission_percent}%</td>
+                  <td className="py-2">
+                    <StatusBadge status={c.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
       <section className="mb-8">
         <h2 className="mb-2 text-sm font-medium">Assigned channel partners</h2>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left">
               <th className="py-2">Business</th>
-              <th className="py-2">Tier</th>
               <th className="py-2">Status</th>
               <th className="py-2"></th>
             </tr>
@@ -122,7 +207,6 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
                     {p.business_name}
                   </Link>
                 </td>
-                <td className="py-2 capitalize">{p.current_tier}</td>
                 <td className="py-2">
                   <StatusBadge status={p.status} />
                 </td>
@@ -208,7 +292,8 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
         </table>
         {!payouts?.length && (
           <p className="mt-2 text-sm text-gray-500">
-            No commission recorded yet — this fills in as this director&apos;s partners redeem credits.
+            No commission recorded yet — this fills in as this director&apos;s downline&apos;s referred
+            customers pay.
           </p>
         )}
       </section>

@@ -55,32 +55,6 @@ export async function sendOrderReceiptEmail(to: string, amountCents: number) {
   });
 }
 
-const BUNDLE_INVITE_LABELS: Record<string, string> = {
-  wills_bundle: "Wills bundle",
-  trusts_bundle: "Trusts bundle",
-};
-
-// Channel Partner Program (GO_TO_MARKET.md §9.3 flow 2) — sent when a
-// partner credit moves from 'available' to 'invited'. Eventually this should
-// go out from mail.partner.kintrusts.com (§9.1) once the partner portal
-// exists; for now it's sent from the main app's own Resend config, since
-// this admin-driven flow (see admin/channel-partners/actions.ts) is
-// standing in for that portal until it's built.
-export async function sendPartnerCreditInviteEmail(
-  to: string,
-  businessName: string,
-  bundleType: string
-) {
-  const bundleLabel = BUNDLE_INVITE_LABELS[bundleType] ?? bundleType;
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kintrusts.com";
-  return sendOrThrow({
-    from: FROM_ADDRESS,
-    to,
-    subject: `${businessName} has gifted you a free ${bundleLabel} via KinTrusts`,
-    text: `${businessName} has gifted you a free ${bundleLabel} estate plan via KinTrusts.\n\nSign up or sign in at ${siteUrl} with this email address (${to}) and complete your questionnaire — your final documents will unlock automatically, no payment required.`,
-  });
-}
-
 const SUPPORT_ADDRESS = "support@kintrusts.com";
 
 // replyTo is the sender's own address, so support can just hit reply

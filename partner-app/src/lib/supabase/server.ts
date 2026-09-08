@@ -29,9 +29,9 @@ export async function createClient() {
   );
 }
 
-// Service-role client — needed here because partner_credits has no
-// partner-writable RLS policy (0018_channel_partners.sql: inviting a
-// customer moves a credit 'available' -> 'invited', a privileged action).
+// Service-role client — needed for privileged operations RLS can't cover
+// from a plain session-bound client (auth.admin.inviteUserByEmail for
+// director/partner invites, cross-account reads for a director's own team).
 // Never import into a Client Component.
 export function createServiceRoleClient() {
   return createServerClient(

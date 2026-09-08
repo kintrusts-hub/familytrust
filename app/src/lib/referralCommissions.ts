@@ -12,33 +12,33 @@ type ServiceClient = ReturnType<typeof createServiceRoleClient>;
 export const REFERRAL_CUSTOMER_DISCOUNT_PERCENT = 10;
 
 // Fires once per real, paid order (see api/stripe/webhook/route.ts's
-// checkout.session.completed handler) — the only place a non-$0,
-// non-credit-redemption order actually becomes 'paid'. No-ops for the
+// checkout.session.completed handler) — the only place an order actually
+// becomes 'paid' now that bulk-credit redemption is retired. No-ops for the
 // common case of a customer who wasn't referred (profiles.
 // referred_by_channel_partner_id null).
 //
-// Deliberately separate from recordDirectorCommission (lib/
-// directorCommissions.ts), which only ever fires on gifted-credit
-// redemptions — the two revenue streams never overlap, so there's no
-// double-counting to guard against here.
+// Returns the referring partner's id (or null) so the webhook can also feed
+// it to recordDirectorOverrideCommissions (lib/directorCommissions.ts) —
+// that one pays whichever director tier(s) sit above this same partner,
+// off this same order, without a second profile lookup.
 export async function recordReferralCommission(
   admin: ServiceClient,
   order: { id: string; user_id: string; plan_id: string | null; bundle_type: string; amount_cents: number }
-): Promise<void> {
+): Promise<string | null> {
   const { data: profile } = await admin
     .from("profiles")
     .select("referred_by_channel_partner_id")
     .eq("id", order.user_id)
     .single();
-  const referredByPartnerId = profile?.referred_by_channel_partner_id;
-  if (!referredByPartnerId) return;
+  const referredByPartnerId = profile?.referred_by_channel_partner_id ?? null;
+  if (!referredByPartnerId) return null;
 
   const { data: partner } = await admin
     .from("channel_partners")
     .select("referral_commission_percent")
     .eq("id", referredByPartnerId)
     .single();
-  if (!partner) return;
+  if (!partner) return referredByPartnerId;
 
   const commissionCents = Math.round((order.amount_cents * partner.referral_commission_percent) / 100);
 
@@ -57,4 +57,6 @@ export async function recordReferralCommission(
     commission_cents: commissionCents,
   });
   if (error && error.code !== "23505") throw new Error(error.message);
+
+  return referredByPartnerId;
 }

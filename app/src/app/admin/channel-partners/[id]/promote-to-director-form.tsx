@@ -40,7 +40,7 @@ export function PromoteToDirectorForm({
             min={0}
             max={100}
             step="0.1"
-            defaultValue={10}
+            defaultValue={5}
             className="field-input mt-1 w-full"
           />
         </label>

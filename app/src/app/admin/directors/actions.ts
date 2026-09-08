@@ -76,7 +76,7 @@ export async function addExistingUserAsDirector(_prevState: ActionState, formDat
 
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const businessName = String(formData.get("business_name") || "").trim();
-  const overrideCommissionPercent = Number(formData.get("override_commission_percent")) || 10;
+  const overrideCommissionPercent = Number(formData.get("override_commission_percent")) || 5;
   if (!email || !businessName) return { success: false, error: "Email and business name are required." };
 
   const { data: userList, error: listError } = await admin.auth.admin.listUsers({ perPage: 1000 });
@@ -102,7 +102,7 @@ export async function promoteChannelPartnerToDirector(
 
   const partnerId = String(formData.get("partner_id") || "").trim();
   const businessName = String(formData.get("business_name") || "").trim();
-  const overrideCommissionPercent = Number(formData.get("override_commission_percent")) || 10;
+  const overrideCommissionPercent = Number(formData.get("override_commission_percent")) || 5;
   if (!partnerId || !businessName) return { success: false, error: "Business name is required." };
 
   const { data: member, error: memberError } = await admin
@@ -183,10 +183,60 @@ export async function unassignPartnerFromDirector(formData: FormData): Promise<v
   revalidatePath(`/admin/channel-partners/${partnerId}`);
 }
 
-// The one manual, recurring task this ledger requires — same "admin has
-// matched an off-platform payment by hand" pattern as confirmPurchase in
-// admin/channel-partners/actions.ts. There's no Stripe/Zelle reference here
-// to match against; this just records that the payout was made.
+// "Team Lead" (no parent) / "Program Lead" (has child directors) are UI
+// labels derived from tree position, not stored roles — see
+// directors/page.tsx. This assigns the self-referencing parent_director_id
+// added in 0034_partner_program_flat_referral_and_hierarchy.sql, capped at
+// one level deep (a director with a parent can never itself become a
+// parent) — enforced here in the app layer rather than a DB constraint,
+// same pattern as the 0-100 percent checks below.
+export async function assignParentDirector(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const admin = createServiceRoleClient();
+  const directorId = String(formData.get("director_id"));
+  const parentDirectorId = String(formData.get("parent_director_id") || "").trim();
+
+  if (!parentDirectorId) {
+    const { error } = await admin.from("directors").update({ parent_director_id: null }).eq("id", directorId);
+    if (error) throw new Error(error.message);
+    revalidatePath(`/admin/directors/${directorId}`);
+    return;
+  }
+
+  if (parentDirectorId === directorId) throw new Error("A director can't be their own parent.");
+
+  const { data: proposedParent, error: parentError } = await admin
+    .from("directors")
+    .select("parent_director_id")
+    .eq("id", parentDirectorId)
+    .single();
+  if (parentError || !proposedParent) throw new Error(parentError?.message ?? "Parent director not found");
+  if (proposedParent.parent_director_id) {
+    throw new Error("That director already reports to someone else — only one level of hierarchy is supported.");
+  }
+
+  const { count: childCount } = await admin
+    .from("directors")
+    .select("id", { count: "exact", head: true })
+    .eq("parent_director_id", directorId);
+  if (childCount && childCount > 0) {
+    throw new Error("This director already has their own team reporting to them — only one level of hierarchy is supported.");
+  }
+
+  const { error } = await admin
+    .from("directors")
+    .update({ parent_director_id: parentDirectorId })
+    .eq("id", directorId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath(`/admin/directors/${directorId}`);
+  revalidatePath(`/admin/directors/${parentDirectorId}`);
+  revalidatePath("/admin/directors");
+}
+
+// The one manual, recurring task this ledger requires — an admin has paid
+// this director out off-platform and is recording that it happened; there's
+// no Stripe/Zelle reference to match against, this just marks it paid.
 export async function markCommissionPaid(formData: FormData): Promise<void> {
   const { user } = await requireAdmin();
   const admin = createServiceRoleClient();

@@ -12,7 +12,7 @@ export default async function DirectorsPage() {
   const [{ data: directors }, { data: partners }, { data: payouts }] = await Promise.all([
     admin
       .from("directors")
-      .select("id, business_name, override_commission_percent, status, created_at")
+      .select("id, business_name, override_commission_percent, status, parent_director_id, created_at")
       .order("created_at", { ascending: false }),
     admin.from("channel_partners").select("id, director_id"),
     admin.from("director_commission_payouts").select("director_id, commission_cents, status"),
@@ -30,18 +30,27 @@ export default async function DirectorsPage() {
     unpaidByDirector.set(payout.director_id, (unpaidByDirector.get(payout.director_id) ?? 0) + payout.commission_cents);
   }
 
+  // "Team Lead" / "Program Lead" are tree-position labels, not stored roles
+  // — a director with 1+ child directors (someone else's parent_director_id
+  // pointing at them) is a Program Lead; everyone else is a Team Lead. See
+  // assignParentDirector in ./actions.ts.
+  const programLeadIds = new Set((directors ?? []).filter((d) => d.parent_director_id).map((d) => d.parent_director_id));
+  const labelFor = (id: string) => (programLeadIds.has(id) ? "Program Lead" : "Team Lead");
+
   return (
     <main className="p-8">
       <h1 className="mb-1 text-xl font-semibold">Directors</h1>
       <p className="mb-6 text-sm text-gray-500">
-        Oversee a group of channel partners and earn an override commission on those partners&apos;
-        redeemed sales.
+        Team Leads oversee a group of partners; Program Leads oversee a group of Team Leads. Both earn
+        an override commission on their downline&apos;s referred sales — see each director&apos;s page to
+        assign hierarchy.
       </p>
 
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b text-left">
             <th className="py-2">Business</th>
+            <th className="py-2">Role</th>
             <th className="py-2">Override %</th>
             <th className="py-2">Status</th>
             <th className="py-2">Partners</th>
@@ -57,6 +66,7 @@ export default async function DirectorsPage() {
                   {d.business_name}
                 </Link>
               </td>
+              <td className="py-2">{labelFor(d.id)}</td>
               <td className="py-2">{d.override_commission_percent}%</td>
               <td className="py-2">
                 <StatusBadge status={d.status} />

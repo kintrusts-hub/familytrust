@@ -3,6 +3,7 @@ import { getStripe } from "@/lib/stripe";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { finalizePlan } from "@/lib/finalizePlan";
 import { recordReferralCommission } from "@/lib/referralCommissions";
+import { recordDirectorOverrideCommissions } from "@/lib/directorCommissions";
 
 // No user session exists in a webhook request, so this uses the service-role
 // client (bypasses RLS) rather than verifySession()/the cookie-bound client.
@@ -45,14 +46,24 @@ export async function POST(request: Request) {
 
       // Referral commission is keyed off whoever actually paid (order.user_id),
       // not the couple-pricing partner_plan_id — one order, one commission event.
+      // recordReferralCommission hands back the referring partner's id so the
+      // director override(s) above them can be paid off this same order,
+      // without a second profile lookup.
       if (order) {
-        await recordReferralCommission(supabase, {
+        const referredByPartnerId = await recordReferralCommission(supabase, {
           id: orderId,
           user_id: order.user_id,
           plan_id: order.plan_id,
           bundle_type: order.bundle_type,
           amount_cents: order.amount_cents,
         });
+        if (referredByPartnerId) {
+          await recordDirectorOverrideCommissions(
+            supabase,
+            { id: orderId, bundle_type: order.bundle_type, amount_cents: order.amount_cents },
+            referredByPartnerId
+          );
+        }
       }
     }
   }
