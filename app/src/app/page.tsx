@@ -123,8 +123,9 @@ export default function Home() {
         <div className="module-panel flex flex-col items-center gap-4 p-8 text-center">
           <h2 className="brand-heading text-2xl font-semibold">Become a partner</h2>
           <p className="text-muted max-w-xl text-sm">
-            Have customers, clients, members, or employees who need a Will or Trust? Buy KinTrusts
-            bundles in bulk at a tier discount, then gift or resell them under your own name.
+            Have customers, clients, members, or employees who need a Will or Trust? Get a referral
+            link and earn a flat 30% commission every time someone signs up through it and pays —
+            no purchase, no inventory.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             {PARTNER_AUDIENCE.map((a) => (
