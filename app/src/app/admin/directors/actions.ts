@@ -127,7 +127,7 @@ export async function setDirectorStatus(formData: FormData): Promise<void> {
   const admin = createServiceRoleClient();
   const directorId = String(formData.get("director_id"));
   const status = String(formData.get("status"));
-  if (status !== "active" && status !== "suspended") throw new Error("Invalid status");
+  if (status !== "active" && status !== "suspended" && status !== "rejected") throw new Error("Invalid status");
 
   const { error } = await admin.from("directors").update({ status }).eq("id", directorId);
   if (error) throw new Error(error.message);
