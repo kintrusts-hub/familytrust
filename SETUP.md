@@ -42,7 +42,9 @@ Remember to also add these to Vercel's Project Settings → Environment Variable
 ## Auth model: password-based, with email-link invites/recovery
 Self-serve `/sign-up` and `/sign-in` use email + password (`src/lib/auth-actions.ts`) — there is no magic-link self-serve sign-in anymore (that was the original build; it was deliberately replaced). A brand-new self-serve signup automatically gets its own household with `household_members.role = 'primary'` (see `supabase/migrations/0007_auto_household_on_signup.sql`).
 
-Three flows still send email links, and **all three require a Supabase email-template change** before they'll work, because none of them can use the PKCE flow (there's no `/auth/callback` route anymore — it was removed since nothing generates that link format now). Instead, all three land on `/auth/confirm`, which verifies a `token_hash` + `type` pair:
+Three flows still send email links, and **all three require a Supabase email-template change** before they'll work, because none of them can use the PKCE flow (there's no `/auth/callback` route anymore — it was removed since nothing generates that link format now). Instead, all three land on `/auth/confirm`, which verifies a `token_hash` + `type` pair.
+
+**`/auth/confirm` verifies on click, not on load.** It's a page with a "Confirm & continue" button (`page.tsx` + `actions.ts`), not a GET route handler. This is deliberate: Supabase one-time tokens are single-use, and email link scanners (Gmail especially) pre-fetch the URL to scan it, which would consume the token before the real user clicks — leaving them on a dead `/sign-in?error=auth`. Scanners don't submit the form, so the token survives until the human clicks. The email-template URLs below are unchanged; only the server behavior at that path changed. Applies to both apps (`app/` and `partner-app/`).
 
 | Supabase template (Authentication → Email Templates) | Change the link to | Used by |
 |---|---|---|
