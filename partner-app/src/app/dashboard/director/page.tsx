@@ -76,7 +76,7 @@ export default async function DirectorDashboardPage({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold">
-            {director?.business_name} — {isProgramLead ? "Director" : "Team Lead"}
+            {director?.business_name} — {isTopLevelDirector ? "Director" : "Team Lead"}
           </h1>
           <p className="text-muted text-sm">Override commission: {director?.override_commission_percent}%</p>
         </div>

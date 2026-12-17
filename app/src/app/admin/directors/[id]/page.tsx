@@ -58,8 +58,12 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
   const unpaidTotalCents = (payouts ?? [])
     .filter((p) => p.status === "unpaid")
     .reduce((sum, p) => sum + p.commission_cents, 0);
+  // Downline flag still drives the "Team Leads reporting to you" section and
+  // the Reports-to options below. The title itself is position-based: a
+  // top-level director (no parent) is a Director, one with a parent is a
+  // Team Lead — matching the partner dashboard and the directors list.
   const isProgramLead = (childDirectors ?? []).length > 0;
-  const label = isProgramLead ? "Director" : "Team Lead";
+  const label = director.parent_director_id == null ? "Director" : "Team Lead";
 
   return (
     <main className="p-8">
