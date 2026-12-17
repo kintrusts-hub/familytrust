@@ -76,13 +76,32 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge status={director.status} />
-          <form action={setDirectorStatus}>
-            <input type="hidden" name="director_id" value={director.id} />
-            <input type="hidden" name="status" value={director.status === "active" ? "suspended" : "active"} />
-            <button type="submit" className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50">
-              {director.status === "active" ? "Suspend" : "Reactivate"}
-            </button>
-          </form>
+          {director.status === "pending" ? (
+            <>
+              <form action={setDirectorStatus}>
+                <input type="hidden" name="director_id" value={director.id} />
+                <input type="hidden" name="status" value="active" />
+                <button type="submit" className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50">
+                  Approve
+                </button>
+              </form>
+              <form action={setDirectorStatus}>
+                <input type="hidden" name="director_id" value={director.id} />
+                <input type="hidden" name="status" value="rejected" />
+                <button type="submit" className="rounded border px-3 py-1.5 text-sm text-red-700 hover:bg-red-50">
+                  Reject
+                </button>
+              </form>
+            </>
+          ) : (
+            <form action={setDirectorStatus}>
+              <input type="hidden" name="director_id" value={director.id} />
+              <input type="hidden" name="status" value={director.status === "active" ? "suspended" : "active"} />
+              <button type="submit" className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50">
+                {director.status === "active" ? "Suspend" : "Reactivate"}
+              </button>
+            </form>
+          )}
         </div>
       </div>
 

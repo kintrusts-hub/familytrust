@@ -6,6 +6,9 @@ import { Pagination, PAGE_SIZE } from "../pagination";
 import { InviteTeamPartnerForm } from "./invite-team-partner-form";
 import { ApproveTeamPartnerButton } from "./approve-team-partner-button";
 import { RejectTeamPartnerButton } from "./reject-team-partner-button";
+import { InviteTeamLeadForm } from "./invite-team-lead-form";
+import { ApproveTeamLeadButton } from "./approve-team-lead-button";
+import { RejectTeamLeadButton } from "./reject-team-lead-button";
 
 const BUNDLE_LABELS: Record<string, string> = {
   wills_bundle: "Wills",
@@ -33,7 +36,7 @@ export default async function DirectorDashboardPage({
     await Promise.all([
       supabase
         .from("directors")
-        .select("business_name, override_commission_percent, status")
+        .select("business_name, override_commission_percent, status, parent_director_id")
         .eq("id", directorId)
         .single(),
       supabase
@@ -57,7 +60,9 @@ export default async function DirectorDashboardPage({
   const partners = allPartners ?? [];
   const payouts = allPayouts ?? [];
   const networkTeamLeads = childDirectors ?? [];
-  const isProgramLead = networkTeamLeads.length > 0;
+  const activeTeamLeads = networkTeamLeads.filter((d) => d.status === "active");
+  const isProgramLead = activeTeamLeads.length > 0;
+  const isTopLevelDirector = !!director && director.parent_director_id == null;
   const partnerNameById = new Map(partners.map((p) => [p.id, p.business_name]));
   const unpaidTotalCents = payouts.filter((p) => p.status === "unpaid").reduce((sum, p) => sum + p.commission_cents, 0);
 
@@ -86,7 +91,7 @@ export default async function DirectorDashboardPage({
         {isProgramLead && (
           <div className="module-panel p-3">
             <p className="text-muted text-xs">Team Leads in your network</p>
-            <p className="text-lg font-semibold">{networkTeamLeads.length}</p>
+            <p className="text-lg font-semibold">{activeTeamLeads.length}</p>
           </div>
         )}
         <div className="module-panel p-3">
@@ -95,33 +100,45 @@ export default async function DirectorDashboardPage({
         </div>
       </div>
 
-      {isProgramLead && (
-        <section>
-          <h2 className="mb-2 text-sm font-medium">Team Leads in your network</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
-                <th className="py-2">Business</th>
-                <th className="py-2">Override %</th>
-                <th className="py-2">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {networkTeamLeads.map((d) => (
-                <tr key={d.id} className="border-b" style={{ borderColor: "var(--color-border)" }}>
-                  <td className="py-2">{d.business_name}</td>
-                  <td className="py-2">{d.override_commission_percent}%</td>
-                  <td className="py-2">
-                    <StatusBadge status={d.status} />
-                  </td>
+      {isTopLevelDirector && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-medium">Your Team Leads</h2>
+          {networkTeamLeads.length > 0 && (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left" style={{ borderColor: "var(--color-border)" }}>
+                  <th className="py-2">Business</th>
+                  <th className="py-2">Override %</th>
+                  <th className="py-2">Status</th>
+                  <th className="py-2"></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {networkTeamLeads.map((d) => (
+                  <tr key={d.id} className="border-b" style={{ borderColor: "var(--color-border)" }}>
+                    <td className="py-2">{d.business_name}</td>
+                    <td className="py-2">{d.override_commission_percent}%</td>
+                    <td className="py-2">
+                      <StatusBadge status={d.status} />
+                    </td>
+                    <td className="py-2">
+                      {d.status === "pending" && (
+                        <div className="flex items-center gap-2">
+                          <ApproveTeamLeadButton teamLeadId={d.id} />
+                          <RejectTeamLeadButton teamLeadId={d.id} />
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <InviteTeamLeadForm />
         </section>
       )}
 
-      <InviteTeamPartnerForm />
+      {director?.status === "active" && <InviteTeamPartnerForm />}
 
       <section>
         <h2 className="mb-2 text-sm font-medium">Partners you oversee</h2>
