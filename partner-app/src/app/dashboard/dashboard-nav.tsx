@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const TABS = [
-  { href: "/dashboard", key: "partner" as const, label: "Channel Partner" },
+  { href: "/dashboard", key: "partner" as const, label: "Partner" },
   { href: "/dashboard/director", key: "director" as const, label: "Director" },
 ];
 

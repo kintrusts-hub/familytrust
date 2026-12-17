@@ -46,7 +46,7 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
       .eq("director_id", id)
       .order("created_at", { ascending: false }),
     admin.from("directors").select("id, business_name, override_commission_percent, status").eq("parent_director_id", id),
-    // A director can only become someone's parent (a Program Lead) if they
+    // A director can only become someone's parent (a Director) if they
     // don't already have a parent themselves — one level of hierarchy only,
     // enforced again server-side in assignParentDirector.
     admin.from("directors").select("id, business_name").is("parent_director_id", null).neq("id", id),
@@ -59,7 +59,7 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
     .filter((p) => p.status === "unpaid")
     .reduce((sum, p) => sum + p.commission_cents, 0);
   const isProgramLead = (childDirectors ?? []).length > 0;
-  const label = isProgramLead ? "Program Lead" : "Team Lead";
+  const label = isProgramLead ? "Director" : "Team Lead";
 
   return (
     <main className="p-8">
@@ -120,7 +120,7 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
         <h2 className="mb-2 text-sm font-medium">Reports to</h2>
         {director.parent_director_id ? (
           <div className="module-panel flex items-center justify-between p-3 text-sm">
-            <span>This Team Lead reports to a Program Lead.</span>
+            <span>This Team Lead reports to a Director.</span>
             <form action={assignParentDirector}>
               <input type="hidden" name="director_id" value={director.id} />
               <input type="hidden" name="parent_director_id" value="" />
@@ -131,16 +131,16 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
           </div>
         ) : isProgramLead ? (
           <p className="text-sm text-gray-500">
-            This director is a Program Lead (has Team Leads reporting to them) — a Program Lead can&apos;t
+            This is a Director (has Team Leads reporting to them) — a Director can&apos;t
             also report to someone else.
           </p>
         ) : !eligibleParents?.length ? (
-          <p className="text-sm text-gray-500">No eligible Program Lead to assign yet.</p>
+          <p className="text-sm text-gray-500">No eligible Director to assign yet.</p>
         ) : (
           <form action={assignParentDirector} className="flex items-end gap-2">
             <input type="hidden" name="director_id" value={director.id} />
             <label className="block text-sm">
-              Assign under a Program Lead
+              Assign under a Director
               <select name="parent_director_id" required className="field-input mt-1 block" defaultValue="">
                 <option value="" disabled>
                   Choose a director…
@@ -190,7 +190,7 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
       )}
 
       <section className="mb-8">
-        <h2 className="mb-2 text-sm font-medium">Assigned channel partners</h2>
+        <h2 className="mb-2 text-sm font-medium">Assigned partners</h2>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left">
@@ -232,7 +232,7 @@ export default async function DirectorDetailPage({ params }: { params: Promise<{
               Assign a partner
               <select name="partner_id" required className="field-input mt-1 block" defaultValue="">
                 <option value="" disabled>
-                  Choose a channel partner…
+                  Choose a partner…
                 </option>
                 {unassignedPartners.map((p) => (
                   <option key={p.id} value={p.id}>

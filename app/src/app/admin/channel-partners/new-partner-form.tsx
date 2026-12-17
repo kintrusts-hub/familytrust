@@ -9,7 +9,7 @@ export function NewPartnerForm() {
 
   return (
     <form action={formAction} className="module-panel space-y-3 p-4">
-      <p className="text-sm font-medium">Add a channel partner</p>
+      <p className="text-sm font-medium">Add a partner</p>
       <p className="text-xs text-gray-500">
         Standing in for self-serve signup on partner.kintrusts.com — records the business, doesn't
         create a login for them.

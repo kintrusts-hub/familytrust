@@ -39,7 +39,7 @@ export default async function ChannelPartnersPage({
 
   return (
     <main className="p-8">
-      <h1 className="mb-1 text-xl font-semibold">Channel Partners</h1>
+      <h1 className="mb-1 text-xl font-semibold">Partners</h1>
       <p className="mb-6 text-sm text-gray-500">
         {totalCount} partners. Referral-link only — a partner shares their link, gets a flat 30%
         commission when someone signs up through it and pays. No upfront purchase, no inventory.
@@ -106,7 +106,7 @@ export default async function ChannelPartnersPage({
         </tbody>
       </table>
 
-      {!pageRows.length && <p className="mt-4 text-sm text-gray-500">No channel partners match.</p>}
+      {!pageRows.length && <p className="mt-4 text-sm text-gray-500">No partners match.</p>}
 
       <Pagination basePath="/admin/channel-partners" searchParams={params} page={page} totalCount={totalCount} />
 

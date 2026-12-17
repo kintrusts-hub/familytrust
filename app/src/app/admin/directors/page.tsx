@@ -30,18 +30,18 @@ export default async function DirectorsPage() {
     unpaidByDirector.set(payout.director_id, (unpaidByDirector.get(payout.director_id) ?? 0) + payout.commission_cents);
   }
 
-  // "Team Lead" / "Program Lead" are tree-position labels, not stored roles
+  // "Team Lead" / "Director" are tree-position labels, not stored roles
   // — a director with 1+ child directors (someone else's parent_director_id
-  // pointing at them) is a Program Lead; everyone else is a Team Lead. See
+  // pointing at them) is a Director; everyone else is a Team Lead. See
   // assignParentDirector in ./actions.ts.
   const programLeadIds = new Set((directors ?? []).filter((d) => d.parent_director_id).map((d) => d.parent_director_id));
-  const labelFor = (id: string) => (programLeadIds.has(id) ? "Program Lead" : "Team Lead");
+  const labelFor = (id: string) => (programLeadIds.has(id) ? "Director" : "Team Lead");
 
   return (
     <main className="p-8">
       <h1 className="mb-1 text-xl font-semibold">Directors</h1>
       <p className="mb-6 text-sm text-gray-500">
-        Team Leads oversee a group of partners; Program Leads oversee a group of Team Leads. Both earn
+        Team Leads oversee a group of partners; Directors oversee a group of Team Leads. Both earn
         an override commission on their downline&apos;s referred sales — see each director&apos;s page to
         assign hierarchy.
       </p>

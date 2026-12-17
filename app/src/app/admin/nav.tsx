@@ -21,7 +21,7 @@ const TABS = [
   { href: "/admin/document-health", label: "Document Health", icon: DocumentHealthIcon },
   { href: "/admin/households", label: "Households", icon: HouseholdsIcon },
   { href: "/admin/legal-rules", label: "Legal Rules", icon: LegalRulesIcon },
-  { href: "/admin/channel-partners", label: "Channel Partners", icon: ChannelPartnersIcon },
+  { href: "/admin/channel-partners", label: "Partners", icon: ChannelPartnersIcon },
   { href: "/admin/directors", label: "Directors", icon: DirectorsIcon },
   { href: "/admin/analytics", label: "Analytics", icon: AnalyticsIcon },
 ];

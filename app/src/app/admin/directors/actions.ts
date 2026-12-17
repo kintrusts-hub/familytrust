@@ -183,7 +183,7 @@ export async function unassignPartnerFromDirector(formData: FormData): Promise<v
   revalidatePath(`/admin/channel-partners/${partnerId}`);
 }
 
-// "Team Lead" (no parent) / "Program Lead" (has child directors) are UI
+// "Team Lead" (no parent) / "Director" (has child directors) are UI
 // labels derived from tree position, not stored roles — see
 // directors/page.tsx. This assigns the self-referencing parent_director_id
 // added in 0034_partner_program_flat_referral_and_hierarchy.sql, capped at
