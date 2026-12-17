@@ -10,7 +10,7 @@ type PaidOrder = { id: string; bundle_type: string; amount_cents: number };
 // — pays whichever director tier(s) sit above the referring partner. A
 // director with no parent_director_id displays as "Team Lead" and earns
 // their override on this one sale; if that Team Lead has a parent
-// (a "Program Lead"), the Program Lead earns their own override on the same
+// (a "Director"), the Director earns their own override on the same
 // sale too. Both computed off the same base (order.amount_cents — the
 // actual amount paid, already net of the customer's referral discount),
 // independently — never compounding one tier's cut on top of the other's.

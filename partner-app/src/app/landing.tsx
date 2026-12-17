@@ -83,8 +83,8 @@ export function Landing() {
           <p className="text-muted mt-1 text-sm">of every referred sale, paid automatically</p>
         </div>
         <p className="text-muted mt-4 text-center text-xs">
-          Already recruiting other partners? Ask KinTrusts about becoming a Team Lead or Program
-          Lead, which earns an override on top of your own referrals.
+          Already recruiting other partners? Ask KinTrusts about becoming a Team Lead or Director,
+          which earns an override on top of your own referrals.
         </p>
       </section>
     </main>

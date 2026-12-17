@@ -45,7 +45,7 @@ export default async function DirectorDashboardPage({
         .select("channel_partner_id, bundle_type, commission_cents, status, created_at, paid_at")
         .eq("director_id", directorId)
         .order("created_at", { ascending: false }),
-      // Present only for a Program Lead — a Team Lead has none. Visibility
+      // Present only for a Director — a Team Lead has none. Visibility
       // comes from the "directors can view child directors" RLS policy
       // (0034_partner_program_flat_referral_and_hierarchy.sql).
       supabase
@@ -71,7 +71,7 @@ export default async function DirectorDashboardPage({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold">
-            {director?.business_name} — {isProgramLead ? "Program Lead" : "Team Lead"}
+            {director?.business_name} — {isProgramLead ? "Director" : "Team Lead"}
           </h1>
           <p className="text-muted text-sm">Override commission: {director?.override_commission_percent}%</p>
         </div>
