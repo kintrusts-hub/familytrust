@@ -30,12 +30,12 @@ export default async function DirectorsPage() {
     unpaidByDirector.set(payout.director_id, (unpaidByDirector.get(payout.director_id) ?? 0) + payout.commission_cents);
   }
 
-  // "Team Lead" / "Director" are tree-position labels, not stored roles
-  // — a director with 1+ child directors (someone else's parent_director_id
-  // pointing at them) is a Director; everyone else is a Team Lead. See
+  // "Director" / "Team Lead" are position labels, not stored roles: a
+  // top-level director (no parent_director_id) is a Director; one assigned
+  // under another director (parent_director_id set) is a Team Lead. See
   // assignParentDirector in ./actions.ts.
-  const programLeadIds = new Set((directors ?? []).filter((d) => d.parent_director_id).map((d) => d.parent_director_id));
-  const labelFor = (id: string) => (programLeadIds.has(id) ? "Director" : "Team Lead");
+  const labelFor = (d: { parent_director_id: string | null }) =>
+    d.parent_director_id == null ? "Director" : "Team Lead";
 
   return (
     <main className="p-8">
@@ -66,7 +66,7 @@ export default async function DirectorsPage() {
                   {d.business_name}
                 </Link>
               </td>
-              <td className="py-2">{labelFor(d.id)}</td>
+              <td className="py-2">{labelFor(d)}</td>
               <td className="py-2">{d.override_commission_percent}%</td>
               <td className="py-2">
                 <StatusBadge status={d.status} />
